@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { alphabetical, letterOf, matchesSearch } from "./door-list";
+import { alphabetical, letterOf, matchesSearch } from "./door-list.ts";
 
 const battles = [
   { id: "b1", n: 1, djs: [{ id: "1", name: "GRVF", tickets: 0 }, { id: "2", name: "bout Dat", tickets: 2 }] },

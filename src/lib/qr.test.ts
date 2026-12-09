@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 
-import { qrMatrix, qrPath } from "./qr";
+import { qrMatrix, qrPath } from "./qr.ts";
 
 const LINK = "https://opendecks.taverndenver.com/door?code=K7QM4TZP";
 const hash = (m: boolean[][]) => createHash("sha256").update(m.map((r) => r.map((b) => (b ? 1 : 0)).join("")).join("\n")).digest("hex");

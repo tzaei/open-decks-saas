@@ -11,7 +11,9 @@
 -- place the public total is worked out, so the site and the admin panel cannot
 -- disagree about it.
 
-create or replace view public_round_scores as
+-- Fresh databases: a view can't gain a column mid-list, so rebuild it.
+drop view if exists public_round_scores;
+create view public_round_scores as
 select
   rs.event_id,
   rs.dj_id,

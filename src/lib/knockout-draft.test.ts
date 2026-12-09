@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { applyOp, applyOps, touched, type DraftState } from "./knockout-draft";
+import { applyOp, applyOps, touched, type DraftState } from "./knockout-draft.ts";
 
 const dj = (id: string, seed: number) => ({ id, name: id.toUpperCase(), seed });
 const base = (): DraftState => ({

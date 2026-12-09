@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { clientIp, isBlockedIp } from "@/lib/blocked";
+import { encodeVenueHost, VENUE_HEADER, venueFromHost } from "@/lib/venue-host";
 
 /**
  * Session refresh. (Next 16 renamed middleware to Proxy; same mechanism.)
@@ -21,17 +22,32 @@ export async function proxy(request: NextRequest) {
   if (isBlockedIp(clientIp(request.headers))) {
     return new NextResponse("Forbidden", { status: 403, headers: { "cache-control": "no-store" } });
   }
+  // Which venue this request is for, from the address (docs/saas-architecture.md).
+  // Whatever a browser sent under the same header name is replaced, so code
+  // further in can trust it.
+  const venue = encodeVenueHost(
+    venueFromHost(request.headers.get("host"), {
+      platformDomain: process.env.PLATFORM_DOMAIN,
+      devVenue: process.env.DEV_VENUE,
+    }),
+  );
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.set(VENUE_HEADER, venue);
+    return NextResponse.next({ request: { headers } });
+  };
+
   // Below here only the admin needs a session refreshed.
   const path = request.nextUrl.pathname;
-  if (!path.startsWith("/admin") && !path.startsWith("/auth")) return NextResponse.next();
+  if (!path.startsWith("/admin") && !path.startsWith("/auth")) return next();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   // Before the database exists there is no session to refresh.
-  if (!url || !key) return NextResponse.next({ request });
+  if (!url || !key) return next();
 
-  let response = NextResponse.next({ request });
+  let response = next();
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -42,7 +58,7 @@ export async function proxy(request: NextRequest) {
         for (const { name, value } of cookiesToSet) {
           request.cookies.set(name, value);
         }
-        response = NextResponse.next({ request });
+        response = next();
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }
