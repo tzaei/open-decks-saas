@@ -1,0 +1,974 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------- tokens
+   The brand system lives here and nowhere else — no hex values in components.
+   Names are roles, not appearances: gold is `structure` because gold means
+   "official", not because gold looks nice. See brand/PLAN.md.
+   ------------------------------------------------------------------------ */
+@theme {
+  --color-basement: #0b0b0e;
+  --color-smoke: #17171d;
+  --color-smoke-2: #22222a;
+  /* Admin surfaces. The public site is a dark room on purpose; the Control
+     Room is a place people read and type in for an hour at a time, so its
+     cards sit further off the ground than anything on the front page. */
+  --color-panel: #23232c;
+  --color-panel-2: #2c2c37;
+  --color-bone: #ede9df;
+  --color-bone-dim: #a8a49b;
+  --color-gold: #e7b857;
+  --color-gold-deep: #b88f38;
+  --color-haze: #ff3eb5;
+  --color-haze-deep: #c22a89;
+  --color-acid: #b8f135;
+  --color-acid-deep: #7fa823;
+  /* Artwork only. Never labels anything. */
+  --color-reflection: #5fb4ff;
+
+  /* Season 2 type. One family, Archivo, at three widths: condensed for
+     headings and names (the width Big Shoulders had, so layouts hold), normal
+     for reading, expanded for labels and figures. Season 1's faces are kept
+     for its archive: see `.s1` below. */
+  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
+  --font-body: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  /* Season 2: the tube sign and the bar-sign script, and the face people read. */
+  --font-neon: var(--font-tilt-neon), var(--font-archivo), sans-serif;
+  --font-script: var(--font-mr-dafoe), cursive;
+  --font-s2: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* The warm tube OPEN DECKS is bent from. Glow only, like haze. */
+  --color-amber: #ff9a3c;
+  /* The laser rig's second colour. Artwork only, never labels anything. */
+  --color-laser: #2fd9ff;
+
+  /* Sized to fill the platter the headline sits on, and capped so it never
+     outgrows the disc's width at either end of the range. */
+  /* The upper bound is set by the platter, not by taste: past this the
+     headline is wider than the disc it sits on. */
+  --text-hero: clamp(3rem, 12.6vw, 6.9rem);
+  --text-display: clamp(2.9rem, 9.6vw, 5rem);
+  --text-title: clamp(1.6rem, 3.4vw, 2.6rem);
+}
+
+/* Emission, not paint: neon is a solid fill wearing a halo.
+   Gold never appears in these — gold is paint and must never glow. */
+@utility glow-haze {
+  text-shadow:
+    0 0 24px color-mix(in srgb, var(--color-haze) 45%, transparent),
+    0 0 60px color-mix(in srgb, var(--color-haze) 20%, transparent);
+}
+@utility glow-acid {
+  text-shadow: 0 0 20px color-mix(in srgb, var(--color-acid) 35%, transparent);
+}
+@utility ring-haze {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-haze) 55%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-haze) 20%, transparent);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-basement);
+    color: var(--color-bone);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-stretch: 72%;
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  /* The admin reads as a tool, not a poster: section headings there are
+     sentence case in the body face. Page titles (h1) keep the display type,
+     and anything that asks for .font-display keeps it. */
+  .admin-ui :is(h2, h3):not(.font-display) {
+    font-family: var(--font-body);
+    font-stretch: 100%;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Keyboard focus is visible everywhere, in the brand's own color. */
+  :focus-visible {
+    outline: 2px solid var(--color-acid);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--color-haze);
+    color: var(--color-basement);
+  }
+}
+
+@layer components {
+  .label-mono {
+    font-family: var(--font-mono);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+
+  /* The travelling light on a section divider.
+
+     Every stop is a colour — no transparent gaps — so the line is lit edge to
+     edge at any viewport width and at every moment of the animation. What
+     moves is the colour, not the coverage: an earlier version faded to
+     transparent mid-gradient, which read as a line that stopped in a random
+     spot. The first and last stops match and the shift is exactly one tile, so
+     the loop has no seam. */
+  .divider-sweep {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-haze) 0%,
+      var(--color-acid) 20%,
+      var(--color-reflection) 40%,
+      var(--color-haze) 60%,
+      var(--color-acid) 80%,
+      var(--color-haze) 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    animation: divider-sweep 14s linear infinite;
+  }
+
+  @keyframes divider-sweep {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    background: var(--color-gold);
+    color: var(--color-basement);
+    padding: 0.75rem 1.25rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+  .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+  }
+}
+
+/* The signature animation stops dead, not "slows down". */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The sponsor label turns like the hero record — slowly, and never when
+   someone has asked their machine to stop moving things. */
+@keyframes sponsor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sponsor-record {
+  animation: sponsor-spin 24s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-record {
+    animation: none;
+  }
+}
+
+/* The sponsor waveform drifts sideways forever. It slides exactly half its
+   width, and the pattern is drawn twice, so the loop has no seam. */
+@keyframes sponsor-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.sponsor-wave {
+  animation: sponsor-wave 26s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-wave {
+    animation: none;
+  }
+}
+
+/* The maker's mark: a slow sweep of the brand palette through the studio
+   credit. Bright enough to be found, slow enough to not shout over the page. */
+@keyframes credit-sweep {
+  to {
+    background-position: 300% center;
+  }
+}
+.credit-shimmer {
+  background: linear-gradient(90deg, #e7b857, #ff3eb5, #b8f135, #e7b857);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: credit-sweep 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .credit-shimmer {
+    animation: none;
+    color: #e7b857;
+    background: none;
+  }
+}
+
+/*
+ * The shareable link, as something people actually see.
+ *
+ * It was underlined grey text under a row of grey social pills, which is where
+ * the eye goes last — and it is the one control on the card whose whole job is
+ * to be passed on to somebody else. Filled rather than outlined, because every
+ * other pill in the modal is outlined and the point is that this one is not.
+ *
+ * Runs the full brand palette rather than a two-colour ramp: it reads as the
+ * "share this" affordance the moment you see it, without needing a word.
+ */
+.share-pill {
+  background: linear-gradient(90deg, #ff3eb5, #b8f135, #5fb4ff, #e7b857, #ff3eb5);
+  background-size: 300% auto;
+  animation: credit-sweep 9s linear infinite;
+  color: #0b0b0e;
+}
+.share-pill:hover {
+  animation-duration: 3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-pill {
+    animation: none;
+    background-position: 0 center;
+  }
+}
+
+/*
+ * A rainbow that reads as a label, not a button.
+ *
+ * The share pill is filled because it is the thing to press. This one names a
+ * section, so it takes the same palette through its text and its edge and
+ * leaves the middle empty — same family, no suggestion that it does anything
+ * when tapped.
+ *
+ * The border is a gradient painted into the padding box and masked to the
+ * ring, which is the only way to put a gradient on a rounded border without a
+ * wrapper element.
+ */
+.rainbow-label {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#0b0b0e, #0b0b0e) padding-box,
+    linear-gradient(90deg, #ff3eb5, #b8f135, #5fb4ff, #e7b857, #ff3eb5) border-box;
+  background-size: auto, 300% auto;
+  animation: credit-sweep 9s linear infinite;
+}
+.rainbow-label > span {
+  background: linear-gradient(90deg, #ff3eb5, #b8f135, #5fb4ff, #e7b857, #ff3eb5);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: credit-sweep 9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-label,
+  .rainbow-label > span {
+    animation: none;
+    background-position: 0 center;
+  }
+  .rainbow-label > span {
+    color: #e7b857;
+    background: none;
+  }
+}
+
+/*
+ * The door's confirmation, arriving loudly enough to catch in peripheral
+ * vision. Whoever is working the door is looking at the guest, not the phone,
+ * so it lands with a flash and then holds still and readable rather than
+ * fading out while they look back.
+ */
+@keyframes door-flash {
+  0% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 0 rgba(184, 241, 53, 0.55);
+  }
+  35% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(184, 241, 53, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(184, 241, 53, 0);
+  }
+}
+.door-flash {
+  animation: door-flash 900ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-flash {
+    animation: none;
+  }
+}
+
+/*
+ * The week one bonus.
+ *
+ * Gold, because that is what money is in this palette, and slow, because it
+ * should read as a coin catching the light rather than as something demanding
+ * to be pressed. Three layers at different speeds so they never sync up into
+ * a single throb: a sheen drifting across the fill, a glow breathing under it,
+ * and a bright glint crossing every few seconds.
+ */
+@keyframes bonus-sheen {
+  to { background-position: 300% center; }
+}
+@keyframes bonus-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(231, 184, 87, 0.3); }
+  50%      { box-shadow: 0 0 22px 3px rgba(231, 184, 87, 0.16); }
+}
+@keyframes bonus-glint {
+  0%   { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(320%) skewX(-18deg); }
+}
+
+.bonus-gold {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    100deg,
+    rgba(231, 184, 87, 0.11),
+    rgba(231, 184, 87, 0.03) 45%,
+    rgba(231, 184, 87, 0.1)
+  );
+  background-size: 300% auto;
+  animation: bonus-sheen 7s linear infinite, bonus-breathe 3.4s ease-in-out infinite;
+}
+.bonus-gold::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: 0;
+  width: 34%;
+  height: 180%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  animation: bonus-glint 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bonus-gold {
+    animation: none;
+    background-position: 0 center;
+  }
+  .bonus-gold::after {
+    display: none;
+  }
+}
+
+/*
+ * The week, as a headline.
+ *
+ * The board needed to say which week it is at a glance, and the same rainbow
+ * the site already uses for the share pill and the section labels carries it —
+ * one palette doing three jobs at three weights rather than a new colour
+ * invented for a heading.
+ *
+ * Filled type rather than an outline: at display size the letterforms are wide
+ * enough to hold the sweep, and the gradient is what makes it read as the
+ * live, current thing above a list that is otherwise still.
+ */
+.week-rainbow {
+  background: linear-gradient(90deg, #ff3eb5, #b8f135, #5fb4ff, #e7b857, #ff3eb5);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: credit-sweep 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-rainbow {
+    animation: none;
+    background-position: 0 center;
+  }
+}
+
+/*
+ * The same five lights, drawn as an edge instead of as type.
+ *
+ * For the one panel on the page that is closed by default: a hairline in the
+ * usual smoke grey reads as a divider and got scrolled past, and the thing
+ * behind it is two nights of finished scores people go looking for. The
+ * gradient says "this opens" without a button pretending to be one.
+ *
+ * Worn as a one-pixel pad under an opaque child rather than a border, because
+ * a gradient cannot be a border-color and border-image does not follow a
+ * rounded corner cleanly.
+ */
+.rainbow-edge {
+  background: linear-gradient(90deg, #ff3eb5, #b8f135, #5fb4ff, #e7b857, #ff3eb5);
+  background-size: 300% auto;
+  padding: 1px;
+  animation: credit-sweep 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-edge {
+    animation: none;
+    background-position: 0 center;
+  }
+}
+
+/*
+ * Still in it.
+ *
+ * Some rows on the bracket belong to people who lost their match and are not
+ * out: the sets the judges saved. Everything around them is either struck
+ * through or marked through, so these need a third state that reads at a
+ * glance from across a bar.
+ *
+ * A ring that breathes rather than a badge, and a ring rather than a fill so a
+ * saved row still reads as a competitor who lost their match. Slow and shallow
+ * on purpose, about four seconds a cycle and never fully off: at bracket size
+ * a hard blink would pull the eye off the scores, and thirty-one cards of
+ * blinking would be a fruit machine. Gold because gold is the panel's own
+ * colour in this palette.
+ */
+@keyframes still-in-gold {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(231, 184, 87, 0.55), 0 0 0 0 rgba(231, 184, 87, 0.22); }
+  50%      { box-shadow: inset 0 0 0 1px rgba(231, 184, 87, 0.95), 0 0 14px 2px rgba(231, 184, 87, 0.17); }
+}
+
+.still-in-gold {
+  animation: still-in-gold 4s ease-in-out infinite;
+}
+
+/* Reduced motion keeps the outline and drops the breathing: the ring is what
+   carries the meaning, the pulse only draws the eye to it. */
+@media (prefers-reduced-motion: reduce) {
+  .still-in-gold {
+    animation: none;
+    box-shadow: inset 0 0 0 1px rgba(231, 184, 87, 0.8);
+  }
+}
+
+/*
+ * Glow up: the floating shop button and its drawer.
+ *
+ * The ring cycles through the same neon the site already uses for its
+ * rainbow edges (haze, acid, reflection, and a touch of gold), as a halo
+ * rather than a fill so the button stays small and reads as a light in the
+ * corner, not as an ad. Slow on purpose: about six seconds a cycle, so it
+ * catches the eye once and then sits there.
+ */
+@keyframes glow-up-cycle {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-haze) 70%, transparent),
+      0 0 18px 2px color-mix(in srgb, var(--color-haze) 45%, transparent);
+  }
+  25% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-acid) 70%, transparent),
+      0 0 22px 3px color-mix(in srgb, var(--color-acid) 40%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-reflection) 70%, transparent),
+      0 0 18px 2px color-mix(in srgb, var(--color-reflection) 45%, transparent);
+  }
+  75% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-gold) 70%, transparent),
+      0 0 16px 2px color-mix(in srgb, var(--color-gold) 35%, transparent);
+  }
+}
+
+.glow-up-ring {
+  animation: glow-up-cycle 6s ease-in-out infinite;
+}
+
+@keyframes glow-up-slide {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes glow-up-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.glow-up-drawer {
+  animation: glow-up-slide 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.glow-up-scrim {
+  animation: glow-up-fade 200ms ease-out;
+}
+
+/* Reduced motion: a steady glow and a drawer that simply appears. */
+@media (prefers-reduced-motion: reduce) {
+  .glow-up-ring {
+    animation: none;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-haze) 70%, transparent),
+      0 0 16px 2px color-mix(in srgb, var(--color-haze) 35%, transparent);
+  }
+  .glow-up-drawer,
+  .glow-up-scrim {
+    animation: none;
+  }
+}
+
+/* Where the Glow up button sits. On a phone it stacks just above the Contact
+   button (bottom 1rem, 44px tall); from the small breakpoint up it moves into
+   the lower third of the screen, well clear of Contact in the corner. */
+:root {
+  --glow-up-bottom: 4.6rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --glow-up-bottom: max(6.5rem, 28vh);
+  }
+}
+
+/*
+ * The neon tube over the Glow up button.
+ *
+ * Emission, not paint: the halo is the tube's own light, in haze, the same way
+ * every neon on the site glows. It flickers like a real sign, which is to say
+ * mostly steady and then, now and then, a quick stutter. Eight seconds a cycle
+ * so the stutter is a surprise rather than a rhythm.
+ */
+@keyframes glow-up-flicker {
+  0%, 100%, 42%, 44.5%, 47%, 88%, 90% {
+    opacity: 1;
+  }
+  43%, 45.5% {
+    opacity: 0.35;
+  }
+  89% {
+    opacity: 0.55;
+  }
+}
+
+.glow-up-neon {
+  filter:
+    drop-shadow(0 0 2px var(--color-haze))
+    drop-shadow(0 0 7px color-mix(in srgb, var(--color-haze) 70%, transparent))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--color-haze) 40%, transparent));
+  animation: glow-up-flicker 8s linear infinite;
+}
+
+/* Reduced motion: the sign stays lit and never stutters. */
+@media (prefers-reduced-motion: reduce) {
+  .glow-up-neon {
+    animation: none;
+  }
+}
+
+/*
+ * Folded rounds that follow one another sit close, as one stack of cards.
+ * Each card keeps its own breathing room against whatever is above or below
+ * the stack; it is only the gap between two of them that closes up.
+ */
+.past-rounds:has(+ .past-rounds) {
+  padding-bottom: 0.75rem;
+}
+.past-rounds + .past-rounds {
+  padding-top: 0;
+}
+
+/*
+ * The Final Remix winner.
+ *
+ * The one place on the site that is allowed to celebrate. A warm gold pool of
+ * light behind the stage, the headline and the winner's name in moving gold
+ * foil, a sheen that sweeps across the winner's card, and CSS fireworks
+ * behind it all. Every moving part stops under reduced motion and leaves a
+ * still, gold page.
+ */
+.winner-stage {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, rgba(231, 184, 87, 0.22), transparent 70%),
+    radial-gradient(ellipse 90% 60% at 50% 100%, rgba(255, 62, 181, 0.08), transparent 70%);
+}
+
+@keyframes gold-foil {
+  to { background-position: 200% center; }
+}
+.gold-foil {
+  background: linear-gradient(100deg, #b88f38 0%, #e7b857 22%, #fff4cf 38%, #e7b857 52%, #b88f38 70%, #f6d98f 86%, #b88f38 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-foil 5s linear infinite;
+  filter: drop-shadow(0 2px 12px rgba(231, 184, 87, 0.35));
+}
+
+.winner-card {
+  background: linear-gradient(160deg, rgba(231, 184, 87, 0.20), rgba(231, 184, 87, 0.06) 55%, rgba(231, 184, 87, 0.14));
+  box-shadow: 0 0 0 1px rgba(231, 184, 87, 0.35), 0 0 60px rgba(231, 184, 87, 0.25), inset 0 1px 0 rgba(255, 244, 207, 0.35);
+}
+@keyframes winner-sheen {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  55%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+.winner-card::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 207, 0.32), transparent);
+  animation: winner-sheen 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.winner-halo {
+  display: inline-flex;
+  box-shadow: 0 0 0 4px rgba(231, 184, 87, 0.35), 0 0 40px rgba(231, 184, 87, 0.55);
+}
+@keyframes crown-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.winner-crown {
+  filter: drop-shadow(0 0 10px rgba(231, 184, 87, 0.7));
+  animation: crown-bob 3s ease-in-out infinite;
+}
+
+.firework {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(var(--fw-size, 1));
+}
+@keyframes firework-spark {
+  0% { transform: rotate(var(--fw-angle)) translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  45% { opacity: 1; }
+  70%, 100% { transform: rotate(var(--fw-angle)) translateY(-90px); opacity: 0; }
+}
+.firework-spark {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--fw-color);
+  box-shadow: 0 0 8px var(--fw-color), 0 0 16px var(--fw-color);
+  opacity: 0;
+  animation: firework-spark 4.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  animation-delay: var(--fw-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-foil,
+  .winner-card::after,
+  .winner-crown {
+    animation: none;
+  }
+  .fireworks {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ Season 2 neon
+   Lit tubes, not glowing paint: a near-white core (the glass) inside layered
+   halos of the gas colour. Amber is OPEN DECKS, pink is the script and the
+   ring. Everything here is decoration; the readable copy sits in plain bone.
+   ------------------------------------------------------------------------ */
+.s2 {
+  font-family: var(--font-s2);
+}
+.neon-amber {
+  color: #fff3e2;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 10px var(--color-amber),
+    0 0 26px var(--color-amber),
+    0 0 64px color-mix(in srgb, var(--color-amber) 80%, transparent);
+}
+.neon-pink {
+  color: #ffe1f0;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 10px var(--color-haze),
+    0 0 26px var(--color-haze),
+    0 0 60px color-mix(in srgb, var(--color-haze) 80%, transparent);
+}
+.neon-ring {
+  border: 3px solid #ffd9ee;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 6px var(--color-haze),
+    0 0 20px var(--color-haze),
+    0 0 54px color-mix(in srgb, var(--color-haze) 70%, transparent),
+    inset 0 0 6px var(--color-haze),
+    inset 0 0 20px var(--color-haze);
+}
+.neon-button {
+  border: 3px solid #ffd9ee;
+  color: #fff3f9;
+  text-shadow: 0 0 8px var(--color-haze);
+  box-shadow:
+    0 0 8px var(--color-haze),
+    0 0 24px color-mix(in srgb, var(--color-haze) 80%, transparent),
+    inset 0 0 10px var(--color-haze);
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.neon-button:hover {
+  box-shadow:
+    0 0 10px var(--color-haze),
+    0 0 36px var(--color-haze),
+    inset 0 0 14px var(--color-haze);
+  transform: scale(1.03);
+}
+/* The wall the sign hangs on: mortar lines, barely there. */
+.brick-wall {
+  background-image:
+    linear-gradient(#18110f 2px, transparent 2px),
+    linear-gradient(90deg, #18110f 2px, transparent 2px);
+  background-size: 96px 40px, 96px 80px;
+  opacity: 0.5;
+}
+@keyframes neon-flicker {
+  0%, 40%, 43%, 46%, 100% { opacity: 1; }
+  41% { opacity: 0.35; }
+  44% { opacity: 0.6; }
+}
+.neon-flicker {
+  animation: neon-flicker 6s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-flicker { animation: none; }
+}
+
+/* The Warehouse mark, lit gold like the sign. It powers on once with a
+   flicker, then a single light sweeps across it. Still under reduced motion. */
+.logo-lit {
+  filter:
+    drop-shadow(0 0 2px rgba(255, 236, 190, 0.9))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--color-gold) 75%, transparent))
+    drop-shadow(0 0 28px color-mix(in srgb, var(--color-amber) 45%, transparent));
+  animation: logo-power 1.4s ease-out 0.3s both;
+}
+@keyframes logo-power {
+  0% { opacity: 0.05; }
+  10% { opacity: 0.6; }
+  18% { opacity: 0.15; }
+  30% { opacity: 0.9; }
+  40% { opacity: 0.4; }
+  55%, 100% { opacity: 1; }
+}
+.logo-shine {
+  pointer-events: none;
+  filter: brightness(1.9) saturate(0.6);
+  -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000 50%, transparent 65%);
+  mask-image: linear-gradient(100deg, transparent 35%, #000 50%, transparent 65%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0;
+  mask-position: 100% 0;
+  animation: logo-shine 1.1s ease-in-out 1.9s both;
+}
+@keyframes logo-shine {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-lit { animation: none; }
+  .logo-shine { display: none; }
+}
+
+/* The laser rig: beams thrown up from the two floor corners, sweeping slowly
+   across the wall behind the sign. Thin and faded at the far end so they never
+   cross the words at full strength. Still beams under reduced motion. */
+.laser {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 150vmax;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.laser-left {
+  left: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--beam), transparent 75%);
+  box-shadow: 0 0 12px var(--beam);
+  animation: laser-left var(--sweep, 7s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  transform: rotate(-26deg);
+}
+.laser-right {
+  right: 0;
+  transform-origin: 100% 50%;
+  background: linear-gradient(270deg, var(--beam), transparent 75%);
+  box-shadow: 0 0 12px var(--beam);
+  animation: laser-right var(--sweep, 8s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  transform: rotate(26deg);
+}
+@keyframes laser-left {
+  0%, 100% { transform: rotate(-30deg); }
+  50% { transform: rotate(-10deg); }
+}
+@keyframes laser-right {
+  0%, 100% { transform: rotate(30deg); }
+  50% { transform: rotate(10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laser-left, .laser-right { animation: none; }
+}
+
+/* ------------------------------------------------------------ widths
+   Archivo's width axis does the work three separate faces used to: headings
+   and names condensed, labels and figures expanded. */
+.font-display { font-stretch: 72%; }
+.font-mono { font-stretch: 118%; }
+
+/* The OPEN DECKS name wherever it appears small: lit warm tube. */
+.wordmark {
+  font-family: var(--font-neon);
+  font-weight: 400;
+  font-stretch: normal;
+  letter-spacing: 0.04em;
+  color: #fff6e8;
+  text-shadow:
+    0 0 1px #fff,
+    0 0 4px #fff1dc,
+    0 0 10px var(--color-amber),
+    0 0 22px var(--color-amber),
+    0 0 44px color-mix(in srgb, var(--color-amber) 55%, transparent);
+  /* Flickers on when the page loads, then hums. */
+  animation:
+    wm-power 1.6s steps(1, end) 0.2s both,
+    wm-hum 4s ease-in-out 2s infinite;
+}
+/* One letter with a tired tube: it buzzes out for a moment now and then. */
+.wm-buzz {
+  animation: wm-buzz 7s linear 3s infinite;
+}
+@keyframes wm-power {
+  0% { opacity: 0.12; }
+  12% { opacity: 1; }
+  18% { opacity: 0.25; }
+  30% { opacity: 1; }
+  36% { opacity: 0.5; }
+  48%, 100% { opacity: 1; }
+}
+@keyframes wm-hum {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+}
+@keyframes wm-buzz {
+  0%, 87%, 100% { opacity: 1; }
+  88% { opacity: 0.2; }
+  89% { opacity: 0.9; }
+  90% { opacity: 0.15; }
+  92% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wordmark, .wm-buzz { animation: none; }
+}
+
+/* ------------------------------------------------------------ Season 1
+   The archive keeps the look the season ran in: Big Shoulders, Instrument
+   Sans and Space Mono, the pink wordmark, nothing stretched. */
+.s1 {
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-body: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  font-family: var(--font-body);
+}
+.s1 h1, .s1 h2, .s1 h3, .s1 .font-display, .s1 .font-mono, .s1 .label-mono {
+  font-stretch: normal;
+}
+.s1 .wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--color-haze);
+  text-shadow: none;
+  animation: none;
+}
+.s1 .wm-buzz {
+  animation: none;
+}
+
+/* The tube face is only ever set in capitals, wherever it is used. Unlayered,
+   so a stray normal-case utility can't undo it. */
+.font-neon {
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* A vinyl disc for the Season 2 DJ cards: fine grooves, and a light sheen that
+   sweeps around when the record turns on hover. Still under reduced motion. */
+.record-disc {
+  background:
+    conic-gradient(from 210deg, transparent 0deg, rgba(255, 62, 181, 0.22) 30deg, transparent 70deg, transparent 190deg, rgba(255, 154, 60, 0.18) 220deg, transparent 260deg),
+    repeating-radial-gradient(circle at center, #111014 0 2px, #1b1a20 2px 3px),
+    #121116;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+@keyframes record-turn {
+  to { transform: rotate(360deg); }
+}
+.group:hover .record-disc {
+  animation: record-turn 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .record-disc { animation: none; }
+}
+
+/* Admin → Email: the Automatic emails tile breathes a soft green glow so
+   nobody writes by hand what the site already sends. */
+@keyframes auto-tile-glow {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-acid) 55%, transparent), 0 0 10px color-mix(in srgb, var(--color-acid) 18%, transparent); }
+  50% { box-shadow: 0 0 0 1px var(--color-acid), 0 0 26px color-mix(in srgb, var(--color-acid) 42%, transparent); }
+}
+.auto-tile-glow {
+  animation: auto-tile-glow 2.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-tile-glow {
+    animation: none;
+    box-shadow: 0 0 0 1px var(--color-acid), 0 0 18px color-mix(in srgb, var(--color-acid) 30%, transparent);
+  }
+}

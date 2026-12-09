@@ -1,0 +1,26 @@
+# Outbox ticks, around every hour a job is scheduled for.
+#
+# Vercel Hobby cron fires once a day with hour-level precision, which is not
+# good enough for "results land minutes after voting closes". The route is
+# idempotent, so overlapping ticks are harmless.
+#
+# This copy must never call the Tavern site. It calls the URL in the repo
+# variable SITE_URL (Settings → Secrets and variables → Actions → Variables)
+# and does nothing until that variable is set.
+#
+# The tick hours are still Denver's (from the Tavern original). Once venues
+# have their own time zones this becomes a plain hourly tick.
+name: outbox ticks
+on:
+  schedule:
+    - cron: "0,5,15,25,45 6,14,15,16,18,19 * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SITE_URL != '' }}
+    steps:
+      - name: drain the outbox
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ vars.SITE_URL }}/api/cron/outbox"
