@@ -16,13 +16,12 @@ import { requestNow } from "@/lib/request-now";
 import { CURRENT_SEASON } from "@/lib/signup-terms";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { ActButton } from "../ActButton";
-import { EmptyState, Pill } from "../Chrome";
+import { EmptyState } from "../Chrome";
 import { HowItWorks } from "../HowItWorks";
 import { H2, HINT } from "../ui";
 import { BattleCard, type CardSide } from "./BattleCard";
 import { publishChallengerNight, saveKnockoutDj, unpublishChallengerNight } from "./challenger-actions";
-import { JudgesStepper } from "./JudgesStepper";
-import { LiveDoor } from "./LiveDoor";
+import { NightHeader } from "./NightHeader";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
@@ -93,6 +92,8 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
         .then((c) => c.pending.filter((x) => x.emailed).length)
         .catch(() => 0);
 
+  // The door and check-in are live until results are out or the night is over.
+  const live = !published && !over;
   // Checked in or not: only worth showing while the night is on.
   const here = (id: string | null) => (over || !id ? undefined : (arrivals[id] ?? null));
 
@@ -112,62 +113,21 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
 
   return (
     <>
-      <div className="flex flex-col gap-3 rounded-xl border border-bone/12 bg-panel px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold normal-case leading-snug tracking-normal text-bone [font-family:var(--font-body)]">
-              {event.label}
-            </h2>
-            <p className="text-sm text-bone-dim">
-              {when(event.startsAt)} · {battles.length} battle{battles.length === 1 ? "" : "s"} · {tickets} door ticket
-              {tickets === 1 ? "" : "s"}
-            </p>
-          </div>
-          <Pill tone={published ? "acid" : "dim"}>{published ? "Results on the website" : "Results not public yet"}</Pill>
-        </div>
-
-        {!published && !over && (
-          <div className="flex flex-col gap-1">
-            <LiveDoor tickets={tickets} />
-            {tonightDjs.length > 0 && (
-              <p className={`text-sm font-semibold ${hereCount === tonightDjs.length ? "text-acid" : "text-bone"}`}>
-                {hereCount} of {tonightDjs.length} DJs checked in
-              </p>
-            )}
-          </div>
-        )}
-
-        <p className="flex flex-wrap gap-x-5 text-[0.9375rem]">
-          <Link
-            href={`/admin/door?event=${event.id}`}
-            className="inline-flex min-h-11 items-center font-semibold text-haze underline underline-offset-2"
-          >
-            Door sheet →
-          </Link>
-          {!published && (
-            <Link
-              href={`/admin/knockout-checkin?event=${event.id}`}
-              className="inline-flex min-h-11 items-center font-semibold text-haze underline underline-offset-2"
-            >
-              DJ check-in →
-            </Link>
-          )}
-        </p>
-
-        {!state.record?.confirmedAt && (
-          <p className="text-sm text-gold">
-            The schedule isn&apos;t confirmed yet, so the DJs haven&apos;t been emailed. Confirm it in{" "}
-            <Link href="/admin/season#challenger-nights" className="underline underline-offset-2">
-              Season setup
-            </Link>
-            .
-          </p>
-        )}
-
-        <div className="border-t border-bone/10 pt-3">
-          <JudgesStepper eventId={event.id} judges={event.judges} published={published} scored={scored} />
-        </div>
-      </div>
+      <NightHeader
+        eventId={event.id}
+        label={event.label}
+        when={when(event.startsAt)}
+        judges={event.judges}
+        published={published}
+        live={live}
+        battles={battles.length}
+        scored={scored}
+        decided={picked.length}
+        here={hereCount}
+        djs={tonightDjs.length}
+        tickets={tickets}
+        confirmed={Boolean(state.record?.confirmedAt)}
+      />
 
       {next && (
         <div
