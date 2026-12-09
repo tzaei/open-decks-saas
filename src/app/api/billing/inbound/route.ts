@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const note = async (outcome: string) => {
     await createSupabaseAdminClient()
       .from("site_copy")
-      .upsert({ key: "billing.inbound_last", value: JSON.stringify({ at: new Date().toISOString(), outcome, subject: email.subject?.slice(0, 120) ?? "" }) }, { onConflict: "key" });
+      .upsert({ key: "billing.inbound_last", value: JSON.stringify({ at: new Date().toISOString(), outcome, subject: email.subject?.slice(0, 120) ?? "" }) }, { onConflict: "venue_id,key" });
     return Response.json({ ok: true, outcome });
   };
 

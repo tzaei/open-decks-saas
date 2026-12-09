@@ -46,7 +46,7 @@ function refresh() {
 async function store(key: string, value: string, by: string | null | undefined) {
   return createSupabaseAdminClient()
     .from("site_copy")
-    .upsert({ key, value, updated_at: new Date().toISOString(), updated_by: by ?? null }, { onConflict: "key" });
+    .upsert({ key, value, updated_at: new Date().toISOString(), updated_by: by ?? null }, { onConflict: "venue_id,key" });
 }
 
 /**

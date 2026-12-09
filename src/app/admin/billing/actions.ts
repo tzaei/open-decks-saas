@@ -15,7 +15,7 @@ async function setCopy(rows: Record<string, string | null>) {
   const set = Object.entries(rows).filter(([, v]) => v !== null) as [string, string][];
   const clear = Object.entries(rows).filter(([, v]) => v === null).map(([k]) => k);
   if (set.length) {
-    const { error } = await supabase.from("site_copy").upsert(set.map(([key, value]) => ({ key, value })), { onConflict: "key" });
+    const { error } = await supabase.from("site_copy").upsert(set.map(([key, value]) => ({ key, value })), { onConflict: "venue_id,key" });
     if (error) throw new Error(error.message);
   }
   if (clear.length) await supabase.from("site_copy").delete().in("key", clear);

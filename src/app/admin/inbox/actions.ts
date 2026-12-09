@@ -210,7 +210,7 @@ export async function setInboxForward(
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase
     .from("site_copy")
-    .upsert({ key: INBOX_FORWARD_KEY, value: emails.join(", ") }, { onConflict: "key" });
+    .upsert({ key: INBOX_FORWARD_KEY, value: emails.join(", ") }, { onConflict: "venue_id,key" });
   if (error) return { ok: false, message: `Couldn't save: ${error.message}` };
 
   await recordAudit("copy.update", { key: INBOX_FORWARD_KEY, addresses: emails.length }, admin);

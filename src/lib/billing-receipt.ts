@@ -87,7 +87,7 @@ export async function issueReceipt(): Promise<Receipt> {
       { key: "billing.receipt", value: JSON.stringify(receipt) },
       { key: "billing.receipt_seq", value: String(seq) },
     ],
-    { onConflict: "key" },
+    { onConflict: "venue_id,key" },
   );
   return receipt;
 }
@@ -98,7 +98,7 @@ export async function voidReceipt(): Promise<void> {
   if (!r || r.voided) return;
   await createSupabaseAdminClient()
     .from("site_copy")
-    .upsert({ key: "billing.receipt", value: JSON.stringify({ ...r, voided: true }) }, { onConflict: "key" });
+    .upsert({ key: "billing.receipt", value: JSON.stringify({ ...r, voided: true }) }, { onConflict: "venue_id,key" });
 }
 
 /** "Thu, Nov 19, 2026, 2:14 PM" in Denver. */

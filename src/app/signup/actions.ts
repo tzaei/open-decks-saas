@@ -177,7 +177,7 @@ async function submitSignupInner(
     // hasn't been added yet the row still has to go in, because losing a
     // competitor's application over a field nobody needs is indefensible.
     const submit = (row: Record<string, unknown>) =>
-      supabase.from("signups").upsert(row, { onConflict: "season,email" });
+      supabase.from("signups").upsert(row, { onConflict: "venue_id,season,email" });
 
     const row: Record<string, unknown> = {
         stage_name: stageName,

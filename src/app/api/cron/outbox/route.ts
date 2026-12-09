@@ -136,7 +136,7 @@ export async function GET() {
   const checkedAt = new Date().toISOString();
   await supabase
     .from("site_copy")
-    .upsert({ key: AUTO_LAST_CHECK_KEY, value: checkedAt }, { onConflict: "key" })
+    .upsert({ key: AUTO_LAST_CHECK_KEY, value: checkedAt }, { onConflict: "venue_id,key" })
     .then(undefined, () => undefined);
   console.info(`[cron] checked ${checkedAt}: voting emails ${JSON.stringify(votingMail)}; challenger nights ${JSON.stringify(challengerMail)}; open decks mornings ${JSON.stringify(drawDayMail)}; drawn ${JSON.stringify(drawnMail)}; to-do reminder ${JSON.stringify(todoReminder)}; voter reminders ${JSON.stringify(voterReminders)}; outbox ran ${outcomes.length}`);
 

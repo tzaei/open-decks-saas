@@ -28,13 +28,13 @@ export async function setPaid(paid: boolean, via: string): Promise<void> {
         { key: "billing.paid_at", value: new Date().toISOString() },
         { key: "billing.paid_via", value: via },
       ],
-      { onConflict: "key" },
+      { onConflict: "venue_id,key" },
     );
     await supabase.from("site_copy").delete().in("key", ["billing.claimed_at", "billing.claimed_by"]);
   } else {
     const { voidReceipt } = await import("./billing-receipt");
     await voidReceipt();
-    await supabase.from("site_copy").upsert([{ key: "billing.lock", value: "warn" }], { onConflict: "key" });
+    await supabase.from("site_copy").upsert([{ key: "billing.lock", value: "warn" }], { onConflict: "venue_id,key" });
     await supabase.from("site_copy").delete().in("key", ["billing.paid_at", "billing.paid_via"]);
   }
 }

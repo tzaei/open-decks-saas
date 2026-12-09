@@ -783,7 +783,7 @@ export async function updateCopy(
       .from("site_copy")
       .upsert(
         { key, value, updated_at: new Date().toISOString(), updated_by: admin.email },
-        { onConflict: "key" },
+        { onConflict: "venue_id,key" },
       );
     if (error) return { ok: false, message: `Couldn't save "${key}", ${error.message}` };
   }
@@ -1217,7 +1217,7 @@ export async function saveNightTypeNames(
       }
       const { error } = await supabase
         .from("site_copy")
-        .upsert({ key, value, updated_at: now, updated_by: admin.email }, { onConflict: "key" });
+        .upsert({ key, value, updated_at: now, updated_by: admin.email }, { onConflict: "venue_id,key" });
       if (error) return { ok: false, message: `Couldn't save that: ${error.message}` };
       changed[key] = value;
     }

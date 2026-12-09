@@ -478,7 +478,7 @@ export async function publishKnockoutChanges(supabase: Supabase, dueAtMs: number
     changes.push({ djId: e.djId, stageName: e.stageName, what: describe(e), emailed: lastNoticeRef(e.recorded) !== ref });
   }
   if (rows.length) {
-    const { error } = await supabase.from("challenger_published").upsert(rows, { onConflict: "season,dj_id" });
+    const { error } = await supabase.from("challenger_published").upsert(rows, { onConflict: "venue_id,season,dj_id" });
     if (error) throw new Error(error.message);
   }
   return changes;

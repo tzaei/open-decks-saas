@@ -29,7 +29,7 @@ export async function saveMainAdmin(_prev: Result, form: FormData): Promise<Resu
       { key: MAIN_ADMIN_KEY, value: email },
       { key: TODO_REMINDER_KEY, value: on ? "on" : "off" },
     ],
-    { onConflict: "key" },
+    { onConflict: "venue_id,key" },
   );
   if (error) return { ok: false, message: `Couldn't save: ${error.message}` };
   await recordAudit("copy.update", { key: MAIN_ADMIN_KEY, reminders: on }, admin);

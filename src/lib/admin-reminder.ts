@@ -93,7 +93,7 @@ export async function runAdminTodoReminder(
   const todos = await loadAdminTodos(supabase, nowMs, true);
   const plan = planReminder(todos, log, nowMs);
   const save = () =>
-    supabase.from("site_copy").upsert({ key: TODO_SENT_KEY, value: JSON.stringify(plan.log) }, { onConflict: "key" });
+    supabase.from("site_copy").upsert({ key: TODO_SENT_KEY, value: JSON.stringify(plan.log) }, { onConflict: "venue_id,key" });
 
   if (!plan.send) {
     // Forget jobs that are done, so one coming back later counts as new.

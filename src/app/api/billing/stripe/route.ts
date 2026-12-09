@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       .from("site_copy")
       .upsert(
         { key: "billing.stripe_last", value: JSON.stringify({ at: new Date().toISOString(), outcome, type: event.type ?? "", test: event.livemode === false }) },
-        { onConflict: "key" },
+        { onConflict: "venue_id,key" },
       );
     return Response.json({ ok: true, outcome });
   };
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   if (event.id) {
     await supabase
       .from("site_copy")
-      .upsert({ key: "billing.stripe_seen", value: JSON.stringify([event.id, ...seen].slice(0, 100)) }, { onConflict: "key" });
+      .upsert({ key: "billing.stripe_seen", value: JSON.stringify([event.id, ...seen].slice(0, 100)) }, { onConflict: "venue_id,key" });
   }
 
   const pay = stripePayment(event);
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   if (pay.periodEnd) {
     await supabase
       .from("site_copy")
-      .upsert({ key: "billing.paid_through", value: new Date(pay.periodEnd * 1000).toISOString() }, { onConflict: "key" });
+      .upsert({ key: "billing.paid_through", value: new Date(pay.periodEnd * 1000).toISOString() }, { onConflict: "venue_id,key" });
   }
 
   const lock = await readBillingLock();

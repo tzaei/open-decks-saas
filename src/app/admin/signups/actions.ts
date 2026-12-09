@@ -720,7 +720,7 @@ export async function setSignupsState(form: FormData): Promise<void> {
         updated_at: new Date().toISOString(),
         updated_by: admin.email,
       },
-      { onConflict: "key" },
+      { onConflict: "venue_id,key" },
     );
   await recordAudit("copy.update", { signups: open ? "open" : "closed" }, admin);
   revalidatePath("/admin/signups");
