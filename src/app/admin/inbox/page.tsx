@@ -101,7 +101,7 @@ export default async function InboxPage() {
         <Panel title="The inbox isn't switched on">
           <p className="text-sm leading-relaxed text-bone-dim">
             Migration{" "}
-            <span className="font-mono text-bone">0013_contact_and_kits</span> hasn&apos;t
+            <span className="font-mono text-bone">0013_contact_and_kits</span>{" "}hasn&apos;t
             been run in the Supabase SQL editor yet.
           </p>
         </Panel>

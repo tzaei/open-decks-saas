@@ -85,7 +85,7 @@ export async function ResultsView({
       {plan.unscored ? (
         <Panel>
           <p className="text-sm text-bone-dim">
-            Nothing is scored for {plan.label} yet. Enter the judges&rsquo;
+            Nothing is scored for {plan.label}{" "}yet. Enter the judges&rsquo;
             numbers on the Scores page and this fills in.
           </p>
         </Panel>

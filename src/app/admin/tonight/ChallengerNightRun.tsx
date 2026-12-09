@@ -218,7 +218,7 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
             </p>
           </div>
           <p className={HINT}>
-            The judges can save up to {KNOCKOUT_SAVES_PER_NIGHT} DJs who lost tonight. A saved DJ goes through to the
+            The judges can save up to {KNOCKOUT_SAVES_PER_NIGHT}{" "}DJs who lost tonight. A saved DJ goes through to the
             Quarter Finals with the winners. The battle&apos;s result stands.
             {published
               ? " The results are published, so a save shows on the website straight away and the DJ is emailed that they've been saved."
@@ -325,7 +325,7 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
                 )}
                 {toPick > 0 && (
                   <p className="text-gold">
-                    {toPick} battle{toPick === 1 ? " needs" : "s need"} a winner: on the card, pick the judges&apos; choice
+                    {toPick} battle{toPick === 1 ? " needs" : "s need"}{" "}a winner: on the card, pick the judges&apos; choice
                     if it&apos;s a tie, or tap Save scores.
                   </p>
                 )}
