@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Created = { email: string; tempPassword: string };
+type Created = { email: string; tempPassword: string | null };
 
 /**
  * Invite another admin.
@@ -74,7 +74,18 @@ export function InviteAdmin() {
         </p>
       )}
 
-      {created && (
+      {created && created.tempPassword === null && (
+        <div className="mt-5 rounded-lg border border-acid/40 bg-acid/5 p-4">
+          <p className="text-sm font-semibold text-acid">Added as an admin</p>
+          <p className="mt-2 text-sm text-bone">{created.email}</p>
+          <p className="mt-3 text-sm leading-relaxed text-bone-dim">
+            They already have an Open Decks account, so they sign in at
+            /admin/sign-in with the password they already use.
+          </p>
+        </div>
+      )}
+
+      {created && created.tempPassword !== null && (
         <div className="mt-5 rounded-lg border border-acid/40 bg-acid/5 p-4">
           <p className="text-sm font-semibold text-acid">Account created</p>
           <p className="mt-2 text-sm text-bone">{created.email}</p>
@@ -89,7 +100,7 @@ export function InviteAdmin() {
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard?.writeText(created.tempPassword);
+                navigator.clipboard?.writeText(created.tempPassword ?? "");
                 setCopied(true);
               }}
               className="rounded-full border border-bone/25 px-4 py-2 text-sm text-bone hover:border-gold hover:text-gold font-medium"

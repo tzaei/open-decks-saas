@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { getAdminUser, getSuperadminUser, resolveMediaUrl } from "@/lib/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { uploadDjPhoto } from "@/lib/storage";
+import { siteOrigin } from "@/lib/site-url";
 import { recordAudit } from "@/lib/audit";
 import { denverToday, toDenverISO, voteDay } from "@/lib/dates";
 import { canonicalSocial, type SocialPlatform } from "@/lib/socials";
@@ -110,11 +111,14 @@ const SOCIAL_PLATFORMS = [
  * and that must never be allowed to fail a draw.
  */
 function warmPosters(slug: string): void {
+  // The address is read now, while the request is still here; `after` runs
+  // once it has gone. Never a fixed address: each venue has its own.
+  const base = siteOrigin().catch(() => null);
   after(async () => {
-    const base =
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://opendecks.taverndenver.com";
+    const origin = await base;
+    if (!origin) return;
     const urls = [0, 1, 2, 3, 4].flatMap((v) =>
-      ["feed", "square"].map((size) => `${base}/djs/${slug}/post/${size}?v=${v}`),
+      ["feed", "square"].map((size) => `${origin}/djs/${slug}/post/${size}?v=${v}`),
     );
     await Promise.allSettled(
       urls.map((url) =>

@@ -20,7 +20,6 @@ import { loadSeasonNights, type NightMember } from "@/lib/nights-data";
 import { requestNow } from "@/lib/request-now";
 import { CURRENT_SEASON } from "@/lib/signup-terms";
 import type { PublicDj, Settings, Standing } from "@/lib/types";
-import { unstable_cache } from "next/cache";
 
 import { finalRemix } from "@/lib/later-rounds-data";
 import { closedWords, signupsStatus } from "@/lib/signups-state";
@@ -582,15 +581,11 @@ function denverShortWhen(iso: string, now: number): string {
 }
 
 /**
- * Season 1's winner, for the gold pill at the top. Season 1 is over, so the
- * answer is remembered for a day instead of re-running the whole Season 1
- * bracket (a dozen database reads) on every visit to the front page.
+ * Season 1's winner, for the gold pill at the top. Not cached across
+ * requests: a shared cache would show one venue's champion on every venue's
+ * front page.
  */
-const seasonOneChampion = unstable_cache(
-  async (): Promise<string | null> => {
-    const final = await finalRemix().catch(() => null);
-    return final?.winnerId ? (final.field.find((f) => f.id === final.winnerId)?.stageName ?? null) : null;
-  },
-  ["season-one-champion"],
-  { revalidate: 86_400 },
-);
+const seasonOneChampion = async (): Promise<string | null> => {
+  const final = await finalRemix().catch(() => null);
+  return final?.winnerId ? (final.field.find((f) => f.id === final.winnerId)?.stageName ?? null) : null;
+};

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getSuperadminUser } from "@/lib/admin";
 import { isSupabaseConfigured } from "@/lib/data";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +21,9 @@ const schema = z.object({
  * couple of messages an hour, so an invite flow that depends on it fails
  * exactly when you're standing at the venue trying to add someone.
  *
- * The new account carries role=admin from the moment it exists — the same claim
- * the database policies check — so there is never a window where a half-made
- * staff account can sign in without permissions.
+ * The account is made an admin of this venue only (venue_members). Someone
+ * who already has an account (an admin at another venue) is added here and
+ * keeps their own password; nothing is created for them.
  */
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
         email,
         password: tempPassword,
         email_confirm: true,
-        app_metadata: { role: "admin", invited_by: admin.email },
+        app_metadata: { invited_by: admin.email },
       }),
     },
   );
@@ -78,20 +79,34 @@ export async function POST(request: Request) {
     error_code?: string;
   };
 
+  const venueDb = createSupabaseAdminClient();
+  const addToVenue = async (userId: string) => {
+    const { error } = await venueDb
+      .from("venue_members")
+      .upsert({ user_id: userId, role: "admin" }, { onConflict: "venue_id,user_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  };
+
   if (!response.ok) {
     const already =
       body.error_code === "email_exists" ||
       /already/i.test(body.msg ?? body.message ?? "");
-    return NextResponse.json(
-      {
-        ok: false,
-        message: already
-          ? "There's already an account with that email."
-          : (body.msg ?? body.message ?? "Couldn't create that account."),
-      },
-      { status: already ? 409 : 500 },
-    );
+    if (!already) {
+      return NextResponse.json(
+        { ok: false, message: body.msg ?? body.message ?? "Couldn't create that account." },
+        { status: 500 },
+      );
+    }
+    // They have an account already (staff somewhere else): add them here.
+    const { data: list } = await venueDb.auth.admin.listUsers({ perPage: 1000 });
+    const existing = list?.users.find((u) => u.email?.toLowerCase() === email);
+    if (!existing) {
+      return NextResponse.json({ ok: false, message: "There's already an account with that email." }, { status: 409 });
+    }
+    await addToVenue(existing.id);
+    return NextResponse.json({ ok: true, email, tempPassword: null, existing: true });
   }
 
+  if (body.id) await addToVenue(body.id);
   return NextResponse.json({ ok: true, email, tempPassword });
 }

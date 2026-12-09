@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
 import { isSupabaseConfigured } from "@/lib/data";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { createPlatformClient, createSupabaseAdminClient } from "@/lib/supabase/server";
+import { asVenue, findVenue, requestVenueHost } from "@/lib/venue";
 import { runDueJobs } from "@/lib/outbox";
 import { AUTO_LAST_CHECK_KEY, runVotingMail } from "@/lib/voting-mail";
 import { REMINDER_BUDGET_MS, runVoterReminders } from "@/lib/voter-reminders";
@@ -53,6 +54,41 @@ export async function GET() {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
+  // One run goes through every venue that's live or trying it out, one at a
+  // time, each acting only as itself (asVenue). Called on one venue's own
+  // address, it does just that venue.
+  const here = await findVenue(await requestVenueHost()).catch(() => null);
+  let venues: { id: string; slug: string }[];
+  if (here) {
+    venues = [{ id: here.id, slug: here.slug }];
+  } else {
+    const { data, error } = await createPlatformClient().from("venues").select("id, slug").in("status", ["trial", "active"]).order("created_at");
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    venues = data ?? [];
+  }
+  const runStarted = Date.now();
+  const results: Record<string, unknown> = {};
+  let ok = true;
+  for (const v of venues) {
+    // Leave the last minute for the venues still to come.
+    if (Date.now() - runStarted > (maxDuration - 60) * 1000) {
+      results[v.slug] = { skipped: "out of time this run; next run picks it up" };
+      continue;
+    }
+    try {
+      const r = await asVenue(v.id, () => runForVenue());
+      ok &&= r.ok;
+      results[v.slug] = r;
+    } catch (error) {
+      ok = false;
+      results[v.slug] = { error: error instanceof Error ? error.message : "unknown" };
+    }
+  }
+  return NextResponse.json({ ok, venues: results });
+}
+
+/** Everything the hourly check does, for the venue set by asVenue(). */
+async function runForVenue() {
   const supabase = createSupabaseAdminClient();
   const started = Date.now();
 
@@ -140,7 +176,7 @@ export async function GET() {
     .then(undefined, () => undefined);
   console.info(`[cron] checked ${checkedAt}: voting emails ${JSON.stringify(votingMail)}; challenger nights ${JSON.stringify(challengerMail)}; open decks mornings ${JSON.stringify(drawDayMail)}; drawn ${JSON.stringify(drawnMail)}; to-do reminder ${JSON.stringify(todoReminder)}; voter reminders ${JSON.stringify(voterReminders)}; outbox ran ${outcomes.length}`);
 
-  return NextResponse.json({
+  return {
     ok: !outboxError,
     ran: outcomes.length,
     outcomes,
@@ -151,13 +187,14 @@ export async function GET() {
     drawn_mail: drawnMail,
     todo_reminder: todoReminder,
     voter_reminders: voterReminders,
-  });
+  };
 }
 
 /** True once for a pass the database issued in the last 10 minutes. */
 async function redeemPass(pass: string): Promise<boolean> {
   try {
-    const { data } = await createSupabaseAdminClient()
+    // A platform table (no venue): the service key.
+    const { data } = await createPlatformClient()
       .from("cron_passes")
       .delete()
       .eq("pass", pass)

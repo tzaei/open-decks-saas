@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from "@/lib/data";
 import { denverToday, toDenverISO } from "@/lib/dates";
 import { DEFAULT_ROOM, denverClock, nightTypePublicLabelFor, type NightTypeNames } from "@/lib/night-types";
 import { requestNow } from "@/lib/request-now";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ async function getCalendar(): Promise<Night[]> {
   // Request time, read once (the house rule for clocks in server renders).
   const nowMs = await requestNow();
   const startOfToday = toDenverISO(`${denverToday(new Date(nowMs))}T00:00`);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("events")
     .select("id, kind, label, starts_at, doors_at, room, season")

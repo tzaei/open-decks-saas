@@ -2,7 +2,15 @@ import "server-only";
 
 import type { RoundScore } from "./round-scores";
 
-import { createSupabaseServerClient } from "./supabase/server";
+import { createSupabaseAdminClient } from "./supabase/server";
+
+/**
+ * These reads used to go through the public key, whose database rules hid
+ * anything not public. They now read as the venue (which sees everything of
+ * its own), so the same rules are written here: only active or eliminated
+ * DJs, and no hidden events.
+ */
+const PUBLIC_DJ_STATUSES = ["active", "eliminated"];
 import { nightHasPassed } from "./dates";
 import {
   fixtureDjs,
@@ -39,7 +47,7 @@ export function isSupabaseConfigured(): boolean {
 
 export async function getSettings(): Promise<Settings> {
   if (!isSupabaseConfigured()) return fixtureSettings;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("settings")
     .select(
@@ -63,7 +71,7 @@ export async function getSettings(): Promise<Settings> {
  */
 export async function getDjs(season?: number, { withEliminated = false }: { withEliminated?: boolean } = {}): Promise<PublicDj[]> {
   if (!isSupabaseConfigured()) return fixtureDjs;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   let q = withEliminated
     ? supabase.from("public_djs").select("*").in("status", ["active", "eliminated"])
     : supabase.from("public_djs").select("*").eq("status", "active");
@@ -102,7 +110,7 @@ export async function getDjBySlug(slug: string): Promise<PublicDj | null> {
   if (!isSupabaseConfigured()) {
     return fixtureDjs.find((dj) => dj.slug === slug) ?? null;
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("public_djs")
     .select("*")
@@ -117,11 +125,12 @@ export async function getDjMedia(djId: string): Promise<DjMedia[]> {
   if (!isSupabaseConfigured()) {
     return fixtureMedia.filter((m) => m.dj_id === djId);
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("dj_media")
-    .select("*")
+    .select("*, djs!inner(status)")
     .eq("dj_id", djId)
+    .in("djs.status", PUBLIC_DJ_STATUSES)
     .order("sort_order", { ascending: true });
   return (data as DjMedia[]) ?? [];
 }
@@ -134,10 +143,11 @@ export async function getDjMedia(djId: string): Promise<DjMedia[]> {
  */
 export async function getAllDjMedia(): Promise<DjMedia[]> {
   if (!isSupabaseConfigured()) return fixtureMedia;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("dj_media")
-    .select("*")
+    .select("*, djs!inner(status)")
+    .in("djs.status", PUBLIC_DJ_STATUSES)
     .order("sort_order", { ascending: true });
   return (data as DjMedia[]) ?? [];
 }
@@ -146,7 +156,7 @@ export async function getAllDjMedia(): Promise<DjMedia[]> {
 /** Standings, optionally one season's only (ranks are per season). */
 export async function getStandings(season?: number): Promise<Standing[]> {
   if (!isSupabaseConfigured()) return fixtureStandings;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   let q = supabase.from("standings").select("*");
   if (season) q = q.eq("season", season);
   const { data } = await q.order("vote_rank", { ascending: true });
@@ -156,10 +166,11 @@ export async function getStandings(season?: number): Promise<Standing[]> {
 
 export async function getEvents(): Promise<WarehouseEvent[]> {
   if (!isSupabaseConfigured()) return fixtureEvents;
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("events")
     .select("*")
+    .eq("hidden", false)
     .order("starts_at", { ascending: true });
   return (data as WarehouseEvent[]) ?? [];
 }
@@ -168,7 +179,7 @@ export async function getEventSlots(eventId: string): Promise<EventSlot[]> {
   if (!isSupabaseConfigured()) {
     return fixtureSlots.filter((s) => s.event_id === eventId);
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("event_slots")
     .select("*")
@@ -236,7 +247,7 @@ export async function getPublishedScore(
   djId: string,
 ): Promise<(Partial<RoundScore> & { eventLabel: string }) | null> {
   try {
-    const supabase = await createSupabaseServerClient();
+    const supabase = createSupabaseAdminClient();
     const { data, error } = await supabase
       .from("public_round_scores")
       .select(

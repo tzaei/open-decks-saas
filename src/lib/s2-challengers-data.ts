@@ -16,7 +16,7 @@ import {
   type PublicBattleRow,
   type PublicChallengers,
 } from "./s2-challengers";
-import { createSupabaseAdminClient, createSupabaseServerClient } from "./supabase/server";
+import { createSupabaseAdminClient } from "./supabase/server";
 
 /**
  * Reading Season 2's Knockouts (the one-battle-each stage; "challenger" internally).
@@ -405,7 +405,7 @@ export async function firstKnockoutNight(
 export async function loadPublicChallengers(season: number): Promise<PublicChallengers | null> {
   if (!isSupabaseConfigured()) return null;
   try {
-    const client = await createSupabaseServerClient();
+    const client = createSupabaseAdminClient();
     const { data, error } = await client.from("public_challenger_battles").select("*").eq("season", season);
     if (error || !data) return null;
     return buildPublicChallengers(data as PublicBattleRow[]);

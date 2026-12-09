@@ -13,6 +13,7 @@ import { getAdminUser } from "@/lib/admin";
 import { MAIN_ADMIN_KEY, TODO_REMINDER_KEY } from "@/lib/admin-reminder";
 import { isPlatformOwner } from "@/lib/membership";
 import { twoStepOn } from "@/lib/two-step";
+import { withVenueRoles } from "@/lib/venue-staff";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings", robots: { index: false } };
@@ -33,7 +34,7 @@ export default async function SettingsPage() {
     supabase.from("site_copy").select("key, value").in("key", [MAIN_ADMIN_KEY, TODO_REMINDER_KEY]),
   ]);
   const copyOf = (k: string) => ((adminCopy ?? []).find((r) => r.key === k)?.value as string | null) ?? "";
-  const staffUsers = (users?.data?.users ?? []).filter((u) => {
+  const staffUsers = (await withVenueRoles(supabase, users?.data?.users ?? [])).filter((u) => {
     const role = roleOf(u);
     return role === "admin" || role === "superadmin";
   });

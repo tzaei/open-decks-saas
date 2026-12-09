@@ -22,10 +22,10 @@ type Step =
   | { kind: "code"; factorId: string }
   | { kind: "setup"; factorId: string; qr: string; secret: string; uri: string };
 
-const isStaff = (user: { app_metadata?: unknown } | null | undefined) => {
-  const role = (user?.app_metadata as { role?: string } | undefined)?.role;
-  return role === "admin" || role === "superadmin";
-};
+// Who is staff depends on the venue (venue_members), which the browser can't
+// see. Any signed-in account goes on to the two-step code; the server then
+// lets in only this venue's admins (getAdminUser).
+const isStaff = (user: { app_metadata?: unknown } | null | undefined) => Boolean(user);
 
 export function SignInForm() {
   const [step, setStep] = useState<Step>({ kind: "checking" });

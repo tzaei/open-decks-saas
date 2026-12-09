@@ -66,18 +66,58 @@ DJs and voters stay per venue for v1 (the same person signing up at two
 venues is two rows). One DJ account across venues is on the list for after
 v1, which is why `djs` doesn't reference `auth.users`.
 
-## 4. Order of work
+## 4. How a request finds its venue in code
+
+`createSupabaseAdminClient()` is the venue client. It works out its venue
+inside its own fetch, at the moment it talks to the database, in this order:
+
+1. `opts.venueId`, if the caller named one;
+2. the venue a platform job set with `asVenue(id, fn)` (the hourly outbox
+   goes through every live venue this way);
+3. the venue at this request's address (the proxy's `x-od-venue` header).
+
+No venue → it refuses to run. Calls to `/auth/v1` and `/storage/v1` use the
+service key (see gaps below). `createPlatformClient()` is the service-role
+client, for platform tables (`venues`, `cron_passes`) only.
+
+Browsers read nothing directly (migration 0074): the public pages read on
+the server as their venue and apply the "is it public?" rules themselves
+(`src/lib/data.ts`).
+
+Admins: `getAdminUser()` checks `venue_members` for this venue. Staff lists
+(Settings, Staff activity, Inbox, billing seat count) show only this venue's
+members (`withVenueRoles`). Inviting someone adds them to this venue only.
+
+## 5. Order of work
 
 1. Venue from the address (`venue-host.ts`, proxy header). **Done.**
 2. `venues`, `venue_members`, `venue_server`, `current_venue()`
-   (migration 0072), the venue pass and `createVenueClient()`. **Done.**
+   (migration 0072), the venue pass. **Done.**
 3. `venue_id` on every table, its policies and per-venue unique keys;
-   singletons (`settings`, `membership`) keyed by venue (migration 0073).
-4. Swap `createSupabaseAdminClient()` for `createVenueClient()` where a
-   request belongs to one venue; audit the security-definer functions.
+   singletons keyed by venue; views and functions obey it (0073). **Done.**
+4. The site's database calls act as the venue; browsers read nothing
+   directly (0074); admins and staff lists per venue; the hourly outbox
+   goes through venues one at a time. **Done.**
 5. Venue settings replace the hard-coded Tavern details: name, address,
-   time zone, site address, look (templates: Neon, Retro, Street).
+   time zone (`America/Denver` in ~90 files), site address in emails
+   (`S2_SITE`), the DJ agreement, the look (templates: Neon, Retro, Street).
 6. Per-venue email sender and reply-to.
-7. Plan limits, Stripe self-serve, the week-long trial.
+7. Plan limits, Stripe self-serve, the week-long trial, the never-lock rule.
+8. Door-staff login (`venue_members.role = 'door'`).
 
-Each step keeps the tests passing.
+## 6. Known gaps (must close before a second real venue)
+
+- **Photos** are stored with the service key in one bucket. Paths are random,
+  but they should be under `<venue_id>/` and checked against the venue.
+- **Billing lock** is off for every venue until step 7: `billing_locked()`
+  now needs a venue and the proxy doesn't pass one yet. Off is the safe
+  side (never locks a night by mistake).
+- **Emails and pages still say Tavern** in places: the site address in
+  emails, The Warehouse's name and address, Denver time. Step 5.
+- **Stripe webhook** works per venue at the venue's own address, as it did
+  for Tavern. Self-serve billing (step 7) moves it to one platform webhook.
+- **Comments and tests mention real people's email addresses** (copied from
+  the Tavern code). To be swapped for made-up ones.
+
+Each step keeps the tests passing: `npm test`, and the database tests with
+`supabase/test/run.sh` against a local Postgres.

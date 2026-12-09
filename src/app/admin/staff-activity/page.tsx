@@ -24,6 +24,7 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { AdminPage, EmptyState, Panel, Pill } from "../Chrome";
 import { BTN_QUIET, HINT, ROWS } from "../ui";
+import { withVenueRoles } from "@/lib/venue-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,7 @@ export default async function StaffActivityPage({
 
   // Every staff account but the owner's own.
   const { data: users } = await supabase.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: null }));
-  const staffUsers = (users?.users ?? []).filter((u) => {
+  const staffUsers = (await withVenueRoles(supabase, users?.users ?? [])).filter((u) => {
     const role = roleOf(u);
     return (role === "admin" || role === "superadmin") && !isPlatformOwner(u);
   });

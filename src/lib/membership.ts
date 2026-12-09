@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "./supabase/server";
+import { withVenueRoles } from "./venue-staff";
 
 /** The venue's membership row (migration 0045). */
 export type Membership = {
@@ -87,7 +88,7 @@ export async function loadUsage(season: number, nowMs: number): Promise<Usage> {
   ]);
   // The venue's own admins. The Open Decks team (platform owners) can sign in
   // everywhere but isn't one of the venue's seats.
-  const admins = (users?.data?.users ?? []).filter((u) => {
+  const admins = (await withVenueRoles(supabase, users?.data?.users ?? [])).filter((u) => {
     const role = (u.app_metadata as { role?: string } | undefined)?.role;
     return (role === "admin" || role === "superadmin") && !isPlatformOwner(u);
   }).length;

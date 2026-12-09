@@ -14,7 +14,7 @@ import {
   type NightResult,
   type NightRow,
 } from "./nights";
-import { createSupabaseAdminClient, createSupabaseServerClient } from "./supabase/server";
+import { createSupabaseAdminClient } from "./supabase/server";
 
 /** A DJ on a night, whichever way the nights were worked out. */
 export type NightMember = NightRow & { slug?: string | null; status?: string | null };
@@ -62,7 +62,7 @@ export async function loadSeasonNights(
   });
   if (!isSupabaseConfigured()) return fallback();
 
-  const client = opts.client ?? ((await createSupabaseServerClient()) as unknown as Client);
+  const client = opts.client ?? ((createSupabaseAdminClient()) as unknown as Client);
   const { data, error } = await (client.from("night_board") as Query).select("*").eq("season", season);
   if (error || !data) return fallback();
   const rows = data as BoardNightRow[];
@@ -99,7 +99,7 @@ async function readStandings(client: Client | undefined, season: number): Promis
     const { fixtureStandings } = await import("./fixtures");
     return fixtureStandings;
   }
-  const c = client ?? ((await createSupabaseServerClient()) as unknown as Client);
+  const c = client ?? ((createSupabaseAdminClient()) as unknown as Client);
   const { data } = await (c.from("standings") as Query)
     .select("id, stage_name, vote_rank, voting_opens_at, voting_closes_at, final_votes")
     .eq("season", season);

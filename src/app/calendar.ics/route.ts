@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { siteOrigin } from "@/lib/site-url";
 
 /**
  * The season, as a calendar feed.
@@ -52,7 +53,7 @@ export async function GET() {
     .eq("hidden", false)
     .order("starts_at");
 
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://opendecks.taverndenver.com";
+  const site = await siteOrigin();
   const now = stamp(new Date());
 
   const lines: string[] = [
@@ -75,7 +76,7 @@ export async function GET() {
     const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${e.id}@opendecks.taverndenver.com`,
+      `UID:${e.id}@${new URL(site).host}`,
       `DTSTAMP:${now}`,
       `DTSTART:${stamp(start)}`,
       `DTEND:${stamp(end)}`,

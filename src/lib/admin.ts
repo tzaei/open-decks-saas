@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 
 import { createSupabaseAdminClient, createSupabaseServerClient } from "./supabase/server";
+import { venueRoleOf } from "./venue-staff";
 
 /**
  * Whether the venue's admin is locked for an unpaid bill, asked of the
@@ -35,10 +36,8 @@ type AdminOptions = {
 /**
  * Admin gate.
  *
- * Being signed in is not enough — the account must carry role=admin in
- * app_metadata, which only the service role can write. That is the same claim
- * the database policies check, so the UI and the data agree on who is an admin
- * instead of trusting the session alone.
+ * Being signed in is not enough: the account must be an admin of the venue at
+ * this address (venue_members), and have passed the two-step code.
  */
 export async function getAdminUser(options: AdminOptions = {}) {
   const supabase = await createSupabaseServerClient();
@@ -47,10 +46,20 @@ export async function getAdminUser(options: AdminOptions = {}) {
   } = await supabase.auth.getUser();
 
   if (!user) return null;
-  const role = (user.app_metadata as { role?: string } | null)?.role;
-  // Superadmin is admin plus visibility into the activity log — the same
-  // widening the database's is_admin() does, kept in step here.
+  // An admin of this venue, by this venue's own member list: an admin at one
+  // venue is nobody at another. The Open Decks team is a superadmin
+  // everywhere. Superadmin is admin plus the activity log.
+  let role: string | null;
+  try {
+    role = isOwnerAccount(user) ? "superadmin" : await venueRoleOf(createSupabaseAdminClient(), user.id);
+  } catch {
+    // No venue at this address, or the list can't be read: not an admin here.
+    return null;
+  }
   if (role !== "admin" && role !== "superadmin") return null;
+  // The rest of the admin reads the role from app_metadata, as it did when
+  // there was one venue; put this venue's role there for this request.
+  user.app_metadata = { ...(user.app_metadata ?? {}), role };
 
   // Two-step sign-in: a password alone is not enough. The session must have
   // passed the authenticator-app code (aal2), the same rule the database's

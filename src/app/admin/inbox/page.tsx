@@ -12,6 +12,7 @@ import { ReplyBox } from "./ReplyBox";
 import { ForwardForm } from "./ForwardForm";
 import { readForwardList } from "@/lib/inbox-forward";
 import { roleOf } from "@/lib/admin";
+import { withVenueRoles } from "@/lib/venue-staff";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Inbox", robots: { index: false } };
@@ -83,7 +84,7 @@ export default async function InboxPage() {
       }
     })(),
   ]);
-  const adminEmails = (users?.data?.users ?? [])
+  const adminEmails = (await withVenueRoles(supabase, users?.data?.users ?? []))
     .filter((u) => u.email && (roleOf(u) === "admin" || roleOf(u) === "superadmin"))
     .map((u) => u.email!.toLowerCase())
     .sort();
