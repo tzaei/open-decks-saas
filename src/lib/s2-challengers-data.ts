@@ -70,6 +70,8 @@ export type AdminBattle = {
   judgeScores: JudgeScores | null;
   /** The winner was the judges' pick in a tie (migration 0058). */
   winnerPicked: boolean;
+  /** Losers the judges saved (migration 0072; empty before it). */
+  saved: string[];
 };
 
 const BATTLE_COLUMNS =
@@ -80,6 +82,8 @@ const THREE_WAY_COLUMNS = "seed_c, dj_c, score_c, losers_prior";
 const TICKET_COLUMNS = "tickets_a, tickets_b, tickets_c";
 /** Each judge's score, from migration 0056. */
 const JUDGE_COLUMNS = "judge_scores, winner_picked";
+/** The judges' saves, from migration 0072. */
+const SAVE_COLUMNS = "saved";
 
 export type AdminSeed = { seed: number; djId: string; eventId: string | null; place: number | null; votes: number | null };
 
@@ -124,6 +128,7 @@ export async function loadAdminChallengers(season: number): Promise<AdminChallen
       // (door tickets) or 0052 (the three-way) a column is missing, so read
       // what there is.
       const sets = [
+        `${BATTLE_COLUMNS}, ${THREE_WAY_COLUMNS}, ${TICKET_COLUMNS}, ${JUDGE_COLUMNS}, ${SAVE_COLUMNS}`,
         `${BATTLE_COLUMNS}, ${THREE_WAY_COLUMNS}, ${TICKET_COLUMNS}, ${JUDGE_COLUMNS}`,
         `${BATTLE_COLUMNS}, ${THREE_WAY_COLUMNS}, ${TICKET_COLUMNS}`,
         `${BATTLE_COLUMNS}, ${THREE_WAY_COLUMNS}`,
@@ -171,6 +176,7 @@ export async function loadAdminChallengers(season: number): Promise<AdminChallen
     ticketsC: Number(b.tickets_c ?? 0) || 0,
     judgeScores: readStoredJudgeScores(b.judge_scores),
     winnerPicked: b.winner_picked === true,
+    saved: Array.isArray(b.saved) ? (b.saved as string[]) : [],
   }));
   const ids = [
     ...new Set([...seeds.map((s) => s.djId), ...battles.flatMap((b) => [b.a, b.b, b.c])].filter(Boolean)),
@@ -474,6 +480,7 @@ export async function loadKnockoutPreview(season: number, nowMs: number): Promis
         ticketsA: b.ticketsA,
         ticketsB: b.ticketsB,
         ticketsC: b.ticketsC,
+        saved: b.saved,
       }));
       const played = battles.filter((b) => b.b);
       if (played.length && played.every((b) => !b.eventId && !b.publishedAt) && upcoming.length) {

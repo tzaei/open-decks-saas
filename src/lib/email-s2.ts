@@ -883,7 +883,9 @@ export type ResultLetter = {
   scores: string[];
   /** The same as table rows, winner first. Empty when no totals were entered. */
   rows?: ScoreTableRow[];
-  /** The Quarter Finals night, when it's on the calendar. Winners only. */
+  /** They lost, and the judges saved them: through to the Quarter Finals too. */
+  saved?: boolean;
+  /** The Quarter Finals night, when it's on the calendar. Winners and saves only. */
   quarterFinal?: { startsAt: string; doorsAt: string | null } | null;
   headerUrl?: string;
 };
@@ -1008,6 +1010,45 @@ export function challengerResultS2(l: ResultLetter): S2Email {
         button: { label: "See the Knockouts", url: S2_CHALLENGERS_URL },
       },
       { preheader: "Congratulations. Attending the Quarter Finals is mandatory.", headerUrl: l.headerUrl },
+    );
+  }
+  if (l.saved) {
+    const qf = l.quarterFinal;
+    return build(
+      `You've been saved, ${l.stageName}`,
+      {
+        label: "Knockouts: saved by the judges",
+        headline: "The judges saved you",
+        lines: [
+          {
+            runs: [
+              three
+                ? `${l.winnerName} won your three-way battle on ${day}, but the judges have `
+                : `${l.winnerName} won your Knockout battle on ${day}, but the judges have `,
+              { strong: "saved" },
+              " you. You're through to the ",
+              { strong: "Quarter Finals" },
+              ".",
+            ],
+          },
+          { runs: [`The battle's result stands: ${l.winnerName} won it. You're going through alongside.`] },
+          ...scoreBlocks(l.scores, l.rows),
+          s2Mandatory(
+            "Attending is mandatory",
+            qf
+              ? `You must be at the Quarter Finals on ${denverLongDay(qf.startsAt)} at ${S2_VENUE_LINE}, by ${denverTime(qf.doorsAt ?? qf.startsAt)}. If you're not there, you're out of the competition.`
+              : "You must be at the Quarter Finals. The date is on its way. If you're not there, you're out of the competition.",
+          ),
+          {
+            runs: [
+              { lead: "Keep an eye on your email and the website." },
+              " The details are coming: how many go through, who's judging and the timings.",
+            ],
+          },
+        ],
+        button: { label: "See the Knockouts", url: S2_CHALLENGERS_URL },
+      },
+      { preheader: "A second chance. Attending the Quarter Finals is mandatory.", headerUrl: l.headerUrl },
     );
   }
   return build(

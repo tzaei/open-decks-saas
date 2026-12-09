@@ -10,7 +10,7 @@ export function KnockoutResultCard({ result, compact = false }: { result: Knocko
     <div
       className={`mx-auto w-full max-w-md rounded-2xl border bg-black/45 text-center ${
         compact ? "px-4 py-3.5" : "px-5 py-5"
-      } ${result.through ? "border-haze/50 shadow-[0_0_26px_-10px_var(--color-haze)]" : "border-bone/20"}`}
+      } ${result.through || result.saved ? "border-haze/50 shadow-[0_0_26px_-10px_var(--color-haze)]" : "border-bone/20"}`}
     >
       <p className="font-mono text-[0.72rem] font-bold uppercase tracking-[0.14em] text-bone-dim">{result.header}</p>
       <p

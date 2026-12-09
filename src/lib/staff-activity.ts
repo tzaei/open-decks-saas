@@ -364,6 +364,10 @@ export function describeActivity(entry: ActivityEntry, names: ActivityNames = {}
       return "Published the Knockout results";
     case "challenger.unpublish":
       return "Took the Knockout results down";
+    case "challenger.save":
+      return `Gave ${str(d.dj) ?? "a DJ"} a judges' save`;
+    case "challenger.unsave":
+      return `Took back ${str(d.dj) ?? "a DJ"}'s judges' save`;
   }
   return entry.action;
 }

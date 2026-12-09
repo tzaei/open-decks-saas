@@ -215,3 +215,16 @@ test("Knockout battle letters are unchanged by the result letter", () => {
   assert.equal(challengerBattleS2({ ...BATTLE, moved: true }).subject, "Change: your Knockout battle is now Wednesday, Dec 16");
   assert.equal(challengerReminderS2(BATTLE).subject, "Tonight: your Knockout battle vs KALEIDO");
 });
+
+test("Knockout saved letter: saved by the judges, through, the result stands, mandatory", () => {
+  const base = { opponents: ["KALEIDO"], winnerName: "KALEIDO", startsAt: BATTLE.startsAt, scores: [] };
+  const m = challengerResultS2({ ...base, stageName: "JDAWG", through: false, saved: true, quarterFinal: null });
+  assert.equal(m.subject, "You've been saved, JDAWG");
+  assert.match(m.text, /KALEIDO won your Knockout battle on .*, but the judges have saved you\. You're through to the Quarter Finals\./);
+  assert.match(m.text, /The battle's result stands: KALEIDO won it\./);
+  assert.match(m.text, /mandatory/);
+  assert.doesNotMatch(m.text, /next season/);
+  for (const banned of ["Season 1", "challenger", "Challenger"]) assert.ok(!m.text.includes(banned) && !m.html.includes(banned), banned);
+  // Not saved: still the thank-you.
+  assert.match(challengerResultS2({ ...base, stageName: "JDAWG", through: false }).subject, /Thank you for playing/);
+});

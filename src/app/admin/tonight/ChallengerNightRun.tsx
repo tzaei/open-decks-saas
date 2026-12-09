@@ -1,6 +1,14 @@
 import Link from "next/link";
 
-import { MAX_JUDGE_SCORE, nightOrder, normalize, recheckBattle, type BattleSide } from "@/lib/s2-challengers";
+import {
+  KNOCKOUT_SAVES_PER_NIGHT,
+  MAX_JUDGE_SCORE,
+  nightOrder,
+  normalize,
+  recheckBattle,
+  savesOf,
+  type BattleSide,
+} from "@/lib/s2-challengers";
 import { loadArrivals } from "@/lib/knockout-checkin";
 import { loadAdminChallengers, type AdminBattle } from "@/lib/s2-challengers-data";
 import { knockoutChanges } from "@/lib/s2-challenger-mail";
@@ -12,7 +20,7 @@ import { EmptyState, Pill } from "../Chrome";
 import { HowItWorks } from "../HowItWorks";
 import { H2, HINT } from "../ui";
 import { BattleCard, type CardSide } from "./BattleCard";
-import { publishChallengerNight, unpublishChallengerNight } from "./challenger-actions";
+import { publishChallengerNight, saveKnockoutDj, unpublishChallengerNight } from "./challenger-actions";
 import { JudgesStepper } from "./JudgesStepper";
 import { LiveDoor } from "./LiveDoor";
 
@@ -59,7 +67,9 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
   const battles = order.map((s) => mine.find((b) => b.id === s.id)!);
   const published = Boolean(event.resultsPublishedAt);
   const picked = battles.filter((b) => b.winner);
-  const losing = picked.reduce((n, b) => n + (b.c ? 2 : 1), 0);
+  // The judges' saves: losers who go through anyway (up to 3 a night).
+  const savedCount = battles.reduce((n, b) => n + savesOf(b).length, 0);
+  const losing = picked.reduce((n, b) => n + (b.c ? 2 : 1), 0) - savedCount;
   // Door tickets can come in after a winner is decided: publish checks again.
   const changed = battles.filter((b) => recheckBattle(b) !== null);
   const notScored = battles.filter((b) => !hasTotals(b)).length;
@@ -239,6 +249,88 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
         )}
       </section>
 
+      {battles.length > 0 && (
+        <section id="saves" className="scroll-mt-4 rounded-xl border border-bone/12 bg-panel px-4 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className={H2}>Judges&apos; saves</h2>
+            <p className={`text-sm font-semibold ${savedCount ? "text-haze" : "text-bone-dim"}`}>
+              {savedCount} of {KNOCKOUT_SAVES_PER_NIGHT} saves used
+            </p>
+          </div>
+          <p className={HINT}>
+            The judges can save up to {KNOCKOUT_SAVES_PER_NIGHT} DJs who lost tonight. A saved DJ goes through to the
+            Quarter Finals with the winners. The battle&apos;s result stands.
+            {published
+              ? " The results are published, so a save shows on the website straight away and the DJ is emailed that they've been saved."
+              : " Nothing is public until you publish."}
+          </p>
+          {(() => {
+            const rows = battles.flatMap((b) =>
+              b.winner
+                ? [b.a, b.b, b.c]
+                    .filter((x): x is string => Boolean(x) && x !== b.winner)
+                    .map((dj) => ({ b, dj, saved: savesOf(b).includes(dj) }))
+                : [],
+            );
+            if (!rows.length) {
+              return <p className="mt-2 text-[0.9375rem] text-bone-dim">Once a battle has a winner, the DJ who lost shows here.</p>;
+            }
+            const full = savedCount >= KNOCKOUT_SAVES_PER_NIGHT;
+            return (
+              <ul className="mt-3 flex flex-col divide-y divide-bone/10 overflow-hidden rounded-lg border border-bone/12">
+                {rows.map(({ b, dj, saved }) => {
+                  const status = state.djs.get(dj)?.status ?? "active";
+                  // Out for another reason (e.g. a no-show marked by hand): not a save.
+                  const canSave = status === "active" || (published && status === "eliminated" && Boolean(b.losersPrior?.[dj]));
+                  return (
+                    <li key={dj} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2">
+                      <span className="min-w-0 text-[0.9375rem] leading-snug">
+                        <span className={`font-semibold ${saved ? "text-haze" : "text-bone"}`}>{name(dj)}</span>
+                        <span className="text-bone-dim">
+                          {" "}
+                          · Battle {number.get(b.id)} · lost to {name(b.winner)}
+                        </span>
+                        {saved && <span className="ml-2 font-semibold text-haze">Saved · through</span>}
+                      </span>
+                      {saved ? (
+                        <ActButton
+                          action={saveKnockoutDj}
+                          fields={{ event_id: event.id, dj_id: dj, dj_name: name(dj), save: "no" }}
+                          label="Undo save"
+                          tone="quiet"
+                          small
+                          confirm={
+                            published
+                              ? `Take back ${name(dj)}'s save? They're out of the competition again, and the website shows that.`
+                              : `Take back ${name(dj)}'s save?`
+                          }
+                        />
+                      ) : canSave && !full ? (
+                        <ActButton
+                          action={saveKnockoutDj}
+                          fields={{ event_id: event.id, dj_id: dj, dj_name: name(dj), save: "yes" }}
+                          label="Save"
+                          pendingLabel="Saving…"
+                          tone="primary"
+                          small
+                          confirm={
+                            published
+                              ? `Save ${name(dj)}? They go through to the Quarter Finals. It shows on the website now, and they're emailed that they've been saved.`
+                              : `Save ${name(dj)}? They go through to the Quarter Finals when you publish.`
+                          }
+                        />
+                      ) : (
+                        <span className="text-sm text-bone-dim">{canSave ? "All saves used" : "Out (marked by hand)"}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          })()}
+        </section>
+      )}
+
       {!published && (
         <p className="flex flex-wrap items-center gap-x-2 rounded-xl border border-bone/12 px-4 py-2 text-[0.9375rem] text-bone-dim">
           <span>
@@ -261,7 +353,7 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
 
       <section id="publish" className="scroll-mt-4 rounded-xl border border-bone/12 bg-panel px-4 py-3">
         <h2 className={H2}>Publish tonight&apos;s results</h2>
-        <p className={HINT}>Puts the results on the website and marks the losers out. You can undo it.</p>
+        <p className={HINT}>Puts the results on the website and marks the losers out (except any judges&apos; saves). You can undo it.</p>
         <div className="mt-3 flex flex-col gap-3">
           {!published ? (
             !ready ? (
@@ -293,7 +385,9 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
                 pendingLabel="Publishing…"
                 tone="primary"
                 big
-                confirm={`Publish tonight's results? ${picked.length} DJs go through to the Quarter Finals and ${losing} are out. It shows on the website straight away.`}
+                confirm={`Publish tonight's results? ${picked.length + savedCount} DJs go through to the Quarter Finals${
+                  savedCount ? ` (${savedCount} of them judges' saves)` : ""
+                } and ${losing} ${losing === 1 ? "is" : "are"} out. It shows on the website straight away.`}
               />
             )
           ) : (
