@@ -60,8 +60,8 @@ export function JudgesStepper({
   const showPicker = !published && (open || !settled);
   const label = `${shown} judge${shown === 1 ? "" : "s"}`;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="flex flex-col items-center gap-2 text-center">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
         <span id={`judges-${eventId}`} className="text-[0.9375rem] font-semibold text-bone">
           Judges tonight
         </span>
@@ -69,7 +69,7 @@ export function JudgesStepper({
           <div
             role="radiogroup"
             aria-labelledby={`judges-${eventId}`}
-            className="inline-flex flex-wrap gap-1 rounded-xl bg-bone/[0.06] p-1"
+            className="inline-flex flex-wrap justify-center gap-1 rounded-xl bg-bone/[0.06] p-1"
           >
             {counts.map((n) => {
               const on = shown === n;
