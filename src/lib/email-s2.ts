@@ -690,6 +690,12 @@ function battleLines(l: BattleLetter): Line[] {
 }
 
 /**
+ * Season 2's Knockout schedule was declared final on Dec 9, 2026: a change
+ * email for a battle up to the last Knockout night (Wed Dec 16) says so.
+ */
+const FINAL_SCHEDULE_THROUGH = Date.parse("2026-12-17T07:00:00Z");
+
+/**
  * "Your Knockout battle": sent to each DJ in a battle once the schedule is
  * confirmed. With `moved`, the corrected version after their night or
  * opponent changed, which says plainly that it replaces the first.
@@ -711,6 +717,16 @@ export function challengerBattleS2(l: BattleLetter & { moved?: boolean }): S2Ema
                   " Your Knockout battle has changed, and the details below are the ones that count.",
                 ],
               },
+              ...(Date.parse(l.startsAt) < FINAL_SCHEDULE_THROUGH
+                ? [
+                    {
+                      runs: [
+                        { lead: "This is the final schedule." } as Run,
+                        " There will be no more changes to the Knockout battles this week or next.",
+                      ],
+                    },
+                  ]
+                : []),
             ]
           : []),
         ...battleLines(l),
