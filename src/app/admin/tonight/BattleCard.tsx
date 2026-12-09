@@ -301,7 +301,7 @@ export function BattleCard({
 
   if (folded) {
     return (
-      <li className="rounded-xl border border-bone/12 bg-basement/40">
+      <li className="rounded-2xl border border-bone/25 bg-bone/[0.03]">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -330,14 +330,27 @@ export function BattleCard({
   }
 
   return (
-    <li className="rounded-xl border border-bone/12 bg-basement/40 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-bone">
+    <li className="rounded-2xl border border-bone/25 bg-bone/[0.03] p-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)] md:p-4">
+      {/* Each battle's own header band, so one battle never runs into the next. */}
+      <div className="-mx-3 -mt-3 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-bone/15 bg-bone/[0.05] px-3 py-2.5 md:-mx-4 md:-mt-4 md:px-4">
+        <h3 className="text-lg font-bold text-bone">
           Battle {n}
           {three && <span className="font-normal text-bone-dim"> · three-way</span>}
         </h3>
         <span className="flex items-center gap-2">
           {statusPill}
+          {/* Laptop or iPad: Save scores up here, on the right. A phone has it under the DJs. */}
+          {!published && (
+            <button
+              type="button"
+              onClick={save}
+              disabled={pending}
+              title="Saved privately: nothing is public until you publish the night."
+              className={`${dirty || !savedIn ? BTN_PRIMARY : BTN_PLAIN} !min-h-10 max-md:!hidden`}
+            >
+              {pending ? "Saving…" : "Save scores"}
+            </button>
+          )}
           {settled && !dirty && !pending && (
             <button type="button" onClick={() => setOpen(false)} className={`${BTN_QUIET} !min-h-9 text-sm`}>
               Fold up
@@ -347,7 +360,7 @@ export function BattleCard({
       </div>
 
       {/* Desktop: one row per DJ under one header. A phone: a column each. */}
-      <div aria-hidden="true" className={`mt-3 hidden items-end gap-3 px-3 text-xs font-semibold text-bone-dim md:flex ${published ? "" : "md:pr-[10.5rem]"}`}>
+      <div aria-hidden="true" className="mt-3 hidden items-end gap-3 px-3 text-xs font-semibold text-bone-dim md:flex">
         <span className="w-52 shrink-0">DJ</span>
         <span className="flex gap-2">
           {Array.from({ length: judges }, (_, j) => (
@@ -359,9 +372,7 @@ export function BattleCard({
         <span className="w-16 text-center">Door tickets</span>
         <span className="ml-auto w-28 text-right">Points</span>
       </div>
-      {/* Desktop: the rows, with Save scores in a column on their right. */}
-      <div className="md:mt-1 md:flex md:items-stretch md:gap-3">
-      <div className={`mt-3 grid min-w-0 gap-2.5 md:mt-0 md:flex-1 md:grid-cols-1 md:gap-1.5 ${three ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
+      <div className={`mt-3 grid gap-2.5 md:mt-1 md:grid-cols-1 md:gap-1.5 ${three ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}>
         {sides.map((s, i) => {
           const l = live[i]!;
           // Saved and decided: the winner's column. Otherwise who's ahead on what's typed.
@@ -464,24 +475,6 @@ export function BattleCard({
           );
         })}
       </div>
-      {!published && (
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending}
-          className={`${dirty || !savedIn ? BTN_PRIMARY : BTN_PLAIN} w-36 shrink-0 flex-col self-center !gap-0.5 !rounded-xl !px-3 !py-3 text-center !text-base max-md:!hidden`}
-        >
-          {pending ? (
-            "Saving…"
-          ) : (
-            <>
-              <span>Save scores</span>
-              <span className="text-xs font-medium opacity-80">private, not published</span>
-            </>
-          )}
-        </button>
-      )}
-      </div>
 
       {!published && (changedJudges || totalOnly) && (
         <p className="mt-2 text-sm leading-snug text-gold">
@@ -515,7 +508,6 @@ export function BattleCard({
 
       {!published && (
         <div className="mt-3 flex flex-col gap-1.5 md:mt-2">
-          {/* A phone: full width under the DJs. */}
           <button
             type="button"
             onClick={save}

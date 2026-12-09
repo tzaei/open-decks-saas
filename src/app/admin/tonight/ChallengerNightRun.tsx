@@ -212,7 +212,7 @@ export async function ChallengerNightRun({ event }: { event: ChallengerEvent }) 
         {battles.length === 0 ? (
           <EmptyState>No battles on this night. Put some on it in Season setup.</EmptyState>
         ) : (
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-5">
             {battles.map((b, i) => {
               const sides: CardSide[] = [
                 { key: "a", name: name(b.a), seed: b.seedA, tickets: b.ticketsA, total: b.scoreA, scores: b.judgeScores?.a ?? null, arrivedAt: here(b.a) },
