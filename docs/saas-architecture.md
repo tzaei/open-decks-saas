@@ -98,9 +98,13 @@ members (`withVenueRoles`). Inviting someone adds them to this venue only.
 4. The site's database calls act as the venue; browsers read nothing
    directly (0074); admins and staff lists per venue; the hourly outbox
    goes through venues one at a time. **Done.**
-5. Venue settings replace the hard-coded Tavern details: name, address,
-   time zone (`America/Denver` in ~90 files), site address in emails
-   (`S2_SITE`), the DJ agreement, the look (templates: Neon, Retro, Street).
+5. Venue settings replace the hard-coded Tavern details: name, address and
+   site address in emails and pages (**done**, `brand.ts`); the DJ
+   agreement; the look (templates: Neon, Retro, Street).
+   Time zone: **v1 is Mountain time only** (migration 0077 refuses any other
+   zone). Denver time is built into the date rules in ~160 places in the
+   code and 34 in the database; reading `venues.timezone` everywhere comes
+   when a venue outside Mountain time signs up.
 6. Per-venue email sender and reply-to.
 7. Plan limits, Stripe self-serve, the week-long trial, the never-lock rule.
 8. Door-staff login (`venue_members.role = 'door'`).
