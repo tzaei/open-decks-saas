@@ -13,6 +13,7 @@ import { CURRENT_SEASON } from "@/lib/signup-terms";
 import { AdminPage, EmptyState } from "../Chrome";
 import { HowItWorks } from "../HowItWorks";
 import { KnockoutChangesPanel } from "../KnockoutChangesPanel";
+import { NightPicker } from "../tonight/NightPicker";
 import { checkInKnockoutDj } from "../door/checkin-actions";
 import { KnockoutCheckIn } from "../door/KnockoutCheckIn";
 
@@ -24,9 +25,15 @@ const day = (iso: string) =>
 
 /**
  * Knockout DJ check-in: who has turned up for tonight's battles. Opens on
- * tonight's Knockout night, else the next one; `?event=<id>` for another.
+ * tonight's Knockout night, else the next one. "Which night?" switches to
+ * another (`?night=<id>`; `?event=` still works), so a past night can be
+ * put right.
  */
-export default async function KnockoutCheckInPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
+export default async function KnockoutCheckInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ night?: string; event?: string }>;
+}) {
   if (!isSupabaseConfigured()) redirect("/admin");
   if (!(await getAdminUser())) redirect("/admin/sign-in");
 
@@ -35,7 +42,7 @@ export default async function KnockoutCheckInPage({ searchParams }: { searchPara
   const nights = await loadChallengerNights(CURRENT_SEASON);
   const today = denverNightOf(new Date(nowMs));
   const night =
-    nights.find((n) => n.id === params.event) ??
+    nights.find((n) => n.id === (params.night ?? params.event)) ??
     nights.find((n) => denverNightOf(n.startsAt) === today) ??
     nights.find((n) => denverNightOf(n.startsAt) > today) ??
     nights.at(-1) ??
@@ -74,9 +81,23 @@ export default async function KnockoutCheckInPage({ searchParams }: { searchPara
         note="Door iPads and phones set up on Door tickets can check DJs in too."
       />
 
+      {nights.length > 1 && (
+        <NightPicker
+          nights={nights.map((n) => ({
+            id: n.id,
+            label: `${day(n.startsAt)} · ${n.label}${
+              n.published ? " · published" : denverNightOf(n.startsAt) === today ? " · tonight" : ""
+            }`,
+          }))}
+          chosen={night.id}
+        />
+      )}
+
       {!isTonight && (
         <p className="rounded-lg border border-gold/40 bg-gold/[0.06] px-3 py-2 text-[0.9375rem] text-gold">
-          This isn&apos;t tonight: it&apos;s {day(night.startsAt)}.
+          {denverNightOf(night.startsAt) < today
+            ? `This was ${day(night.startsAt)}. Changes here fix that night's check-in and battles.`
+            : `This isn't tonight: it's ${day(night.startsAt)}.`}
         </p>
       )}
 
@@ -91,22 +112,6 @@ export default async function KnockoutCheckInPage({ searchParams }: { searchPara
       {/* Didn't show up, walk-ins, swap, move: the same tools as Knockout nights. */}
       <KnockoutChangesPanel open={false} board={{ eventId: night.id, arrivals }} />
 
-      {nights.length > 1 && (
-        <p className="flex flex-wrap items-center gap-x-3 text-sm text-bone-dim">
-          <span>Other Knockout nights:</span>
-          {nights
-            .filter((n) => n.id !== night.id)
-            .map((n) => (
-              <Link
-                key={n.id}
-                href={`/admin/knockout-checkin?event=${n.id}`}
-                className="inline-flex min-h-11 items-center text-haze underline underline-offset-2"
-              >
-                {day(n.startsAt)}
-              </Link>
-            ))}
-        </p>
-      )}
     </AdminPage>
   );
 }
