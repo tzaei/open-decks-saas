@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import {
-  finalHoursLetters,
-  hoursLeft,
-  placeLabel,
-  type StandingRow,
-} from "./final-hours-email.ts";
+import type { StandingRow } from "./final-hours-email.ts";
+import * as __final_hours_email from "./final-hours-email.ts";
+const { finalHoursLetters, hoursLeft, placeLabel } = branded(__final_hours_email);
 
 const WEEK = { label: "Week 3", closesAt: "2026-08-24T15:00:00+00:00" };
 /** Sunday 9pm Denver — twelve hours out. */

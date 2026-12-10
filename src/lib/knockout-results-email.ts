@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letters a competitor gets when a knockout night is published.
  *
@@ -81,7 +82,7 @@ export type KnockoutNightCopy = {
   nextRoundOn: string;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 /** Their judged total for the night. */
 export function totalFor(row: KnockoutScore): number {

@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letters that go out once Knockout Round Three is published.
  *
@@ -52,7 +53,7 @@ export type RoundThreeLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 const KICKER = "Knockout Round Three";
 
 const WORDS: Record<number, string> = {

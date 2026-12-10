@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -138,12 +139,12 @@ async function briefing(): Promise<string> {
     ...(upcoming.length ? upcoming.slice(0, 8).map((e) => `- ${night(e)}`) : ["- None scheduled."]),
     ``,
     `LINKS you may use, never invent any others:`,
-    `- Home, the board and voting: https://opendecks.taverndenver.com`,
-    `- Sign up: https://opendecks.taverndenver.com/signup`,
-    `- The line-up: https://opendecks.taverndenver.com/djs`,
-    `- Nights & schedule: https://opendecks.taverndenver.com/shows`,
-    `- Rules: https://opendecks.taverndenver.com/rules`,
-    `- Knockouts (one battle each, then the Quarter Finals and Semi Finals, then The Final Remix): https://opendecks.taverndenver.com/knockouts`,
+    `- Home, the board and voting: ${BRAND.site}`,
+    `- Sign up: ${BRAND.site}/signup`,
+    `- The line-up: ${BRAND.site}/djs`,
+    `- Nights & schedule: ${BRAND.site}/shows`,
+    `- Rules: ${BRAND.site}/rules`,
+    `- Knockouts (one battle each, then the Quarter Finals and Semi Finals, then The Final Remix): ${BRAND.site}/knockouts`,
   ].join("\n");
 }
 
@@ -262,12 +263,7 @@ export async function draftCampaign({
 }
 
 function isOurUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" && url.hostname === "opendecks.taverndenver.com"
-    );
-  } catch {
-    return false;
-  }
+  // The venue's own site, written as a placeholder until the email is sent
+  // (brand.ts): only links into it are allowed.
+  return value === BRAND.site || value.startsWith(`${BRAND.site}/`) || value.startsWith(`${BRAND.site}#`);
 }

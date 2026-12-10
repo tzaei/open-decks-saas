@@ -9,7 +9,7 @@ import { isPlatformOwner } from "@/lib/membership";
 import { ConfirmPaidButtons, ConnectStripe, ReportPaidButton, SetupCashAppCheck, UndoPaidButton } from "./BillingButtons";
 import { inboundToken } from "@/lib/crypto";
 import { receiptDate } from "@/lib/billing-receipt";
-import { S2_SITE } from "@/lib/email-s2";
+import { venueBrand } from "@/lib/brand-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { MAIN_PLANS, ONBOARDING, PAY_WAYS, foundingQuote, money, onboardingById, payOptions, payWayLabel, perWord, planById } from "@/lib/plans";
 import { requestNow } from "@/lib/request-now";
@@ -123,7 +123,7 @@ export default async function BillingPage() {
             </li>
             <li>
               Endpoint URL:
-              <code className="mt-1 block break-all rounded-lg bg-basement px-3 py-2 text-acid">{`${S2_SITE}/api/billing/stripe`}</code>
+              <code className="mt-1 block break-all rounded-lg bg-basement px-3 py-2 text-acid">{`${(await venueBrand()).site}/api/billing/stripe`}</code>
             </li>
             <li>
               Save it, then on the webhook&apos;s page tap <span className="font-semibold">Signing secret → Reveal</span>, copy it

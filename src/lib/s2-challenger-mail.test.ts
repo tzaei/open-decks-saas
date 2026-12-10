@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { battleEmailFor, battleResultFor, type BattleEmailInput, type ResultSide } from "./s2-challenger-mail.ts";
-import { drawDayEmailFor, drawMornings, isNewSignup, morningNow, nextMorning, onePerAddress } from "./s2-draw-day-mail.ts";
-import { denverLongDay } from "./email-s2.ts";
+import { branded } from "./test-brand.ts";
+
+import type { BattleEmailInput, ResultSide } from "./s2-challenger-mail.ts";
+import * as __s2_challenger_mail from "./s2-challenger-mail.ts";
+const { battleEmailFor, battleResultFor } = branded(__s2_challenger_mail);
+import * as __s2_draw_day_mail from "./s2-draw-day-mail.ts";
+const { drawDayEmailFor, drawMornings, isNewSignup, morningNow, nextMorning, onePerAddress } = branded(__s2_draw_day_mail);
+import * as __email_s2 from "./email-s2.ts";
+const { denverLongDay } = branded(__email_s2);
 
 // Wed Nov 25 2026: doors 8 PM, battles from 9 PM, Denver.
 const input: BattleEmailInput = {
