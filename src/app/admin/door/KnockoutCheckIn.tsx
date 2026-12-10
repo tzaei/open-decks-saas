@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { DoorBattle } from "@/lib/door-tickets";
-import { alphabetical, letterOf, matchesSearch } from "@/lib/door-list";
+import { alphabetical, matchesSearch } from "@/lib/door-list";
 import type { CheckInResult } from "@/lib/knockout-checkin";
 
 import { SearchBox } from "./KnockoutDoorSheet";
@@ -108,63 +108,54 @@ export function KnockoutCheckIn({
           No DJ tonight matches &ldquo;{query}&rdquo;.
         </p>
       ) : (
-        <ul className="flex flex-col">
-          {shownList.map((d, i) => {
-            const letter = letterOf(d.name);
-            const first = i === 0 || letterOf(shownList[i - 1]!.name) !== letter;
+        <ul className="flex flex-col divide-y divide-bone/10 border-y border-bone/10">
+          {shownList.map((d) => {
             const here = isHere(d.id);
             const at = arrivals[d.id];
             return (
-              <li key={d.id} className="flex flex-col">
-                {first && !query && (
-                  <p aria-hidden="true" className="mt-3 border-b border-bone/15 pb-1 font-mono text-sm font-bold text-haze">
-                    {letter}
-                  </p>
-                )}
-                <div className={`border-b border-bone/10 py-2 ${here ? "bg-acid/[0.05]" : ""}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-[1.25rem] font-bold leading-tight text-bone">{d.name}</p>
-                      <p className={`truncate text-sm ${here ? "text-acid" : "text-bone-dim"}`}>
-                        {here ? `✓ Here${at ? ` since ${time(at)}` : ""} · ` : ""}Battle {d.battle} · vs {d.vs}
-                      </p>
-                    </div>
-                    {here ? (
-                      <button
-                        type="button"
-                        onClick={() => tap(d.id, false)}
-                        aria-label={`Undo: ${d.name} isn't here`}
-                        className="min-h-14 w-28 shrink-0 rounded-xl border border-gold/50 text-base font-semibold text-gold"
-                      >
-                        Undo
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => tap(d.id, true)}
-                        aria-label={`Check in ${d.name}`}
-                        className="min-h-14 w-28 shrink-0 rounded-xl bg-acid text-lg font-bold text-basement active:scale-[0.96]"
-                      >
-                        Check in
-                      </button>
-                    )}
+              <li key={d.id} className={`py-3 ${here ? "bg-acid/[0.05]" : ""}`}>
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-[1.25rem] font-bold leading-tight text-bone">{d.name}</p>
+                    <p className={`text-sm ${here ? "text-acid" : "text-bone-dim"}`}>
+                      {here ? `✓ Here${at ? ` since ${time(at)}` : ""} · ` : ""}Battle {d.battle} · vs {d.vs}
+                    </p>
                   </div>
-                  {changeable && (
+                  {changeable && !here && (
                     <button
                       type="button"
                       onClick={() => window.dispatchEvent(new CustomEvent(CHANGE_DJ_EVENT, { detail: d.id }))}
-                      aria-label={`Change ${d.name}: didn't show up, swap or move`}
-                      className="mt-1 min-h-11 text-left text-[0.9375rem] font-semibold text-haze underline underline-offset-2"
+                      aria-label={`${d.name} isn't here: swap, move or replace`}
+                      className="min-h-14 shrink-0 rounded-xl border border-bone/20 px-3 text-sm font-semibold text-bone-dim hover:border-haze hover:text-haze"
                     >
-                      Not here? Swap, move or replace…
+                      Not here?
                     </button>
                   )}
-                  {errors[d.id] && (
-                    <p role="alert" className="mt-2 rounded-lg border border-gold/50 bg-gold/[0.1] px-3 py-2 text-[0.9375rem] text-gold">
-                      Not saved. {errors[d.id]}
-                    </p>
+                  {here ? (
+                    <button
+                      type="button"
+                      onClick={() => tap(d.id, false)}
+                      aria-label={`Undo: ${d.name} isn't here`}
+                      className="min-h-14 w-28 shrink-0 rounded-xl border border-gold/50 text-base font-semibold text-gold"
+                    >
+                      Undo
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => tap(d.id, true)}
+                      aria-label={`Check in ${d.name}`}
+                      className="min-h-14 w-28 shrink-0 rounded-xl bg-acid text-lg font-bold text-basement active:scale-[0.96]"
+                    >
+                      Check in
+                    </button>
                   )}
                 </div>
+                {errors[d.id] && (
+                  <p role="alert" className="mt-2 rounded-lg border border-gold/50 bg-gold/[0.1] px-3 py-2 text-[0.9375rem] text-gold">
+                    Not saved. {errors[d.id]}
+                  </p>
+                )}
               </li>
             );
           })}

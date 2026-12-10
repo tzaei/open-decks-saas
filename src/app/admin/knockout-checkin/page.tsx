@@ -68,8 +68,7 @@ export default async function KnockoutCheckInPage({ searchParams }: { searchPara
           <>Tapped the wrong one? Tap <strong>Undo</strong>.</>,
           <>
             Need to change a battle? On the <strong>Battle board</strong> below, drag a DJ onto another DJ (or onto
-            the waiting list) and pick what should happen. Or tap <strong>Not here? Swap, move or replace…</strong>{" "}
-            under their name.
+            the waiting list) and pick what should happen. Or tap <strong>Not here?</strong> next to their name.
           </>,
         ]}
         note="Door iPads and phones set up on Door tickets can check DJs in too."
