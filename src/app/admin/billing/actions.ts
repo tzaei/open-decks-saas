@@ -93,7 +93,8 @@ export async function setupCashAppCheck(_prev: BillingResult | null, form: FormD
   if (!user || !isPlatformOwner(user)) return { ok: false, message: "Only the Open Decks team can do that." };
   if (!process.env.RESEND_API_KEY) return { ok: false, message: "The site's email key isn't set." };
   const { Resend } = await import("resend");
-  const { S2_SITE } = await import("@/lib/email-s2");
+  const { venueBrand } = await import("@/lib/brand-server");
+  const S2_SITE = (await venueBrand()).site;
   const resend = new Resend(process.env.RESEND_API_KEY);
   const endpoint = `${S2_SITE}/api/billing/inbound`;
 

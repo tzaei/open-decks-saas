@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import {
-  mailablePhoto,
-  openLetter,
-  windowHours,
-  type OpenRow,
-} from "./voting-open-email.ts";
+import type { OpenRow } from "./voting-open-email.ts";
+import * as __voting_open_email from "./voting-open-email.ts";
+const { mailablePhoto, openLetter, windowHours } = branded(__voting_open_email);
 
 /** Week three, as the venue actually set it. */
 const WEEK = {

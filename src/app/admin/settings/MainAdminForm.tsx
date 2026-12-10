@@ -22,7 +22,7 @@ export function MainAdminForm({ email, on }: { email: string; on: boolean }) {
           autoComplete="off"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="name@taverndenver.com"
+          placeholder="name@yourvenue.com"
           className="min-h-12 rounded-lg border border-bone/15 bg-basement px-4 text-base text-bone outline-none focus:border-haze"
         />
       </label>

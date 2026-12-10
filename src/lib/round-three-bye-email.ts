@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letter for the three who skip Knockout Round Three.
  *
@@ -41,7 +42,7 @@ export type ByeLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function byeLetters(rows: ByeRow[], night: ByeNight): ByeLetter[] {
   const nextShort = night.nextOn.replace(/^\w+, /, "");

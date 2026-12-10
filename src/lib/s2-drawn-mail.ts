@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * "You've been drawn", sent the morning after the draw, not at the draw.
  *
@@ -21,7 +22,7 @@ import { readAutoSettings } from "./voting-mail.ts";
 
 type Supabase = ReturnType<typeof createSupabaseAdminClient>;
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 const PACE_MS = 550;
 const BUDGET_MS = 90_000;
 

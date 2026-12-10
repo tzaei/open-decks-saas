@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { reminderLetters, type ReminderNight, type ReminderRow } from "./challenger-reminder-email.ts";
+import { branded } from "./test-brand.ts";
+
+import type { ReminderNight, ReminderRow } from "./challenger-reminder-email.ts";
+import * as __challenger_reminder_email from "./challenger-reminder-email.ts";
+const { reminderLetters } = branded(__challenger_reminder_email);
 import { parseBody } from "./email-blocks.ts";
 
 const NIGHT: ReminderNight = {

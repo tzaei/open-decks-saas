@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letters after Knockout Round Four, October 7.
  *
@@ -33,7 +34,7 @@ export type RoundFourLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 const KICKER = "Knockout Round Four";
 
 /** The new end of the season, in the same words for everybody still in. */

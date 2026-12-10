@@ -1,31 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  dailyReminderS2,
-  finalHoursS2,
-  S2_RESULTS_URL,
-  votingClosedS2,
-  votingOpenS2,
-  type S2Email,
-} from "./email-s2.ts";
-import {
-  CLOSED_LATE_MS,
-  dueDecisions,
-  groupUpNext,
-  HOUR,
-  parseAutoSettings,
-  placeFor,
-  plannedSends,
-  SKIP_REASONS,
-  stageKey,
-  votingDays,
-  votingEmailFor,
-  votingStages,
-  type Recorded,
-  type Stage,
-  type UpNext,
-} from "./voting-mail.ts";
+import { branded } from "./test-brand.ts";
+
+import type { S2Email } from "./email-s2.ts";
+import * as __email_s2 from "./email-s2.ts";
+const { dailyReminderS2, finalHoursS2, S2_RESULTS_URL, votingClosedS2, votingOpenS2 } = branded(__email_s2);
+import type { Recorded, Stage, UpNext } from "./voting-mail.ts";
+import * as __voting_mail from "./voting-mail.ts";
+const { CLOSED_LATE_MS, dueDecisions, groupUpNext, HOUR, parseAutoSettings, placeFor, plannedSends, SKIP_REASONS, stageKey, votingDays, votingEmailFor, votingStages } = branded(__voting_mail);
 import { nightsFromBoard, splitNights, type BoardNightRow } from "./nights.ts";
 
 /**

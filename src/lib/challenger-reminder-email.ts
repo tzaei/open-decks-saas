@@ -1,3 +1,5 @@
+import { BRAND } from "./brand.ts";
+
 /**
  * The letter that goes out a few days before a challenger night.
  *
@@ -47,7 +49,7 @@ export type ReminderLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function reminderLetters(
   rows: ReminderRow[],
@@ -64,7 +66,7 @@ export function reminderLetters(
       [
         `- Night: ${night.on}`,
         `- Doors: ${night.doors}`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
         `- Playing: ${night.field} competitors, ten minutes each`,
       ].join("\n"),
       `---`,

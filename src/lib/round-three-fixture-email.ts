@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The Round Three fixture letter, one per competitor playing that night.
  *
@@ -45,7 +46,7 @@ export type FixtureLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function roundThreeFixtureLetters(
   rows: FixtureRow[],
@@ -81,7 +82,7 @@ export function roundThreeFixtureLetters(
         `- Night: ${night.on}`,
         `- Be there by: ${night.callTime}`,
         `- Doors: ${night.doors}`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
         `- Your set: ten minutes`,
       ].join("\n"),
       `---`,

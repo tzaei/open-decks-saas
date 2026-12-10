@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import { fileName, photoLetter, type PhotoDrop } from "./photo-delivery-email.ts";
+import type { PhotoDrop } from "./photo-delivery-email.ts";
+import * as __photo_delivery_email from "./photo-delivery-email.ts";
+const { fileName, photoLetter } = branded(__photo_delivery_email);
 
 const ONE: PhotoDrop = {
   stageName: "DA RA",
@@ -16,7 +20,7 @@ const MANY: PhotoDrop = { ...ONE, stageName: "Evasive", slug: "evasive", count: 
 
 test("one photograph is never described as several", () => {
   const letter = photoLetter(ONE);
-  assert.match(letter.subject, /your photo from The Warehouse$/);
+  assert.match(letter.subject, /your photo from The Warehouse at the Tavern$/);
   assert.equal(letter.banner.title, "Your photo");
   const body = letter.paragraphs.join(" ");
   assert.ok(!/\bthem\b/.test(body), "nothing plural about a single file");
@@ -25,7 +29,7 @@ test("one photograph is never described as several", () => {
 
 test("several are counted, so a missing one is noticed", () => {
   const letter = photoLetter(MANY);
-  assert.match(letter.subject, /your photos from The Warehouse$/);
+  assert.match(letter.subject, /your photos from The Warehouse at the Tavern$/);
   assert.equal(letter.banner.title, "Your photos");
   assert.match(letter.preheader, /^3 full size files/);
   assert.ok(letter.paragraphs.join(" ").includes("**3 photographs**"));

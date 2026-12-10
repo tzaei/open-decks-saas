@@ -112,8 +112,12 @@ members (`withVenueRoles`). Inviting someone adds them to this venue only.
 - **Billing lock** is off for every venue until step 7: `billing_locked()`
   now needs a venue and the proxy doesn't pass one yet. Off is the safe
   side (never locks a night by mistake).
-- **Emails and pages still say Tavern** in places: the site address in
-  emails, The Warehouse's name and address, Denver time. Step 5.
+- **Venue details in emails and pages**: emails write placeholders
+  (`src/lib/brand.ts`) that the sender fills in for the sending venue, and
+  it won't send one with a placeholder left in. Admin previews and the site
+  footer show the venue's own details. Still Tavern: Denver time (step 5),
+  the Warehouse logo and some site wording (FAQ, rules), which move to
+  venue settings and templates.
 - **Stripe webhook** works per venue at the venue's own address, as it did
   for Tavern. Self-serve billing (step 7) moves it to one platform webhook.
 - **Comments and tests mention real people's email addresses** (copied from

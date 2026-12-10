@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letter that goes out the morning of a knockout night.
  *
@@ -55,7 +56,7 @@ export type KnockoutReminderLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function knockoutReminderLetters(
   rows: KnockoutReminderRow[],
@@ -77,7 +78,7 @@ export function knockoutReminderLetters(
         `- Night: ${night.on}`,
         `- Be there by: ${night.callTime}`,
         `- Doors: ${night.doors}`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
         `- Playing: ${night.field} competitors, ten minutes each`,
       ].join("\n"),
       `---`,

@@ -206,7 +206,7 @@ export function SignInForm() {
             <p className="text-sm leading-relaxed text-bone-dim">
               <strong className="text-bone">On this phone:</strong> tap the button. Your authenticator app opens with
               Open Decks ready to add. (On iPhone, the Passwords app asks which saved login to put the code on: pick
-              your Open Decks / taverndenver.com one, or make a new one.)
+              your Open Decks one, or make a new one.)
             </p>
             <a
               href={step.uri}

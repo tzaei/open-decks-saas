@@ -1,7 +1,11 @@
 import { test } from "node:test";
+
+import { branded } from "./test-brand.ts";
 import assert from "node:assert/strict";
 
-import { drawnNightOf, drawnSendAt, dueDrawn, type DrawnCandidate } from "./s2-drawn-mail.ts";
+import type { DrawnCandidate } from "./s2-drawn-mail.ts";
+import * as __s2_drawn_mail from "./s2-drawn-mail.ts";
+const { drawnNightOf, drawnSendAt, dueDrawn } = branded(__s2_drawn_mail);
 
 test("drawn email goes at 8 AM Denver the morning after the night", () => {
   // Wed Nov 11 night (doors 8 PM MT = Nov 12 03:00Z) → Thu Nov 12, 8 AM MT = 15:00Z.

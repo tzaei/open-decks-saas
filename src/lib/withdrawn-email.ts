@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letter that goes to a competitor who did not turn up.
  *
@@ -44,7 +45,7 @@ export type WithdrawnLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function withdrawnLetters(
   rows: WithdrawnRow[],

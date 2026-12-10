@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import {
-  knockoutLetter,
-  lettersForMatch,
-  type KnockoutSide,
-} from "./knockout-email.ts";
+import type { KnockoutSide } from "./knockout-email.ts";
+import * as __knockout_email from "./knockout-email.ts";
+const { knockoutLetter, lettersForMatch } = branded(__knockout_email);
 
 const DA_RA: KnockoutSide = {
   stageName: "DA RA",

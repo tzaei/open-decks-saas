@@ -74,7 +74,10 @@ export function SharePoster({
   djName,
   photos = [],
   seasonTwo: seasonTwoProp,
+  instagram,
 }: {
+  /** The venue's Instagram handle, without the @. No handle: no "tag us" line. */
+  instagram?: string | null;
   slug: string;
   djName: string;
   /** Every photograph they have, in the order the profile shows them. */
@@ -153,18 +156,20 @@ export function SharePoster({
       {/* The ask, said where the graphic is — not in the footer.
           Somebody who has just saved the image is one tap from posting it, and
           that is the only moment the tag is worth mentioning. */}
+{instagram && (
       <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[0.66rem] uppercase tracking-[0.14em] text-bone-dim">
         <span>Tag</span>
         <a
-          href="https://instagram.com/taverndenver"
+          href={`https://instagram.com/${instagram}`}
           target="_blank"
           rel="noopener noreferrer"
           className="font-bold text-haze transition-colors hover:text-bone"
         >
-          @taverndenver
+          @{instagram}
         </a>
         <span>and we&apos;ll reshare it</span>
       </p>
+      )}
 
       {/* Said plainly, because the alternative is people assuming.
           These read as designed graphics, and a DJ posting one to their own

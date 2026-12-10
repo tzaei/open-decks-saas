@@ -1,3 +1,5 @@
+import { BRAND } from "./brand.ts";
+
 /**
  * The letter telling one competitor their knockout match.
  *
@@ -53,7 +55,7 @@ export type KnockoutLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function knockoutLetter(fixture: KnockoutFixture): KnockoutLetter {
   const { dj, opponent, on, doors, callTime, nextRoundOn, field } = fixture;
@@ -72,7 +74,7 @@ export function knockoutLetter(fixture: KnockoutFixture): KnockoutLetter {
         `- Your night: ${on}`,
         `- Be there by: ${callTime}`,
         `- Doors: ${doors}`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
         `- Your set: 10 minutes`,
         `- Your seed: ${dj.seed}`,
         `- Their seed: ${opponent.seed}`,
