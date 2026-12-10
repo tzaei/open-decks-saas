@@ -259,10 +259,12 @@ export async function shiftKnockoutBattle(_prev: ChangeResult, form: FormData): 
 /**
  * A DJ who can't make their night is rescheduled: they join a battle on
  * another night as its third DJ (a three-way). Their opponent either gets
- * someone from a three-way in their place (`fill_dj`), or goes straight
- * through to the Quarter Finals (`walkover`). Out of a three-way, the other
- * two just play head to head.
+ * someone from a three-way in their place (`fill_dj`), or stays in their
+ * battle (score the no-show 0). Nobody goes straight through. Out of a
+ * three-way, the other two just play head to head.
  */
+const NO_STRAIGHT_THROUGH = "Nobody goes straight through. Everyone plays a battle.";
+
 export async function rescheduleDj(_prev: ChangeResult, form: FormData): Promise<ChangeResult> {
   const admin = await getAdminUser();
   if (!admin) return SIGNED_OUT;
@@ -271,6 +273,7 @@ export async function rescheduleDj(_prev: ChangeResult, form: FormData): Promise
   const fill = String(form.get("fill_dj") ?? "");
   const walkover = String(form.get("walkover") ?? "") === "yes";
   if (!UUID.test(dj) || !UUID.test(to)) return { ok: false, message: "Pick the DJ and the battle they join." };
+  if (walkover) return { ok: false, message: NO_STRAIGHT_THROUGH };
   const state = await loadAdminChallengers(CURRENT_SEASON);
   if (!state.ready) return { ok: false, message: state.error };
   const name = (id: string | null | undefined) => (id ? (state.djs.get(id)?.name ?? "a DJ") : "");
@@ -297,7 +300,6 @@ export async function rescheduleDj(_prev: ChangeResult, form: FormData): Promise
       rescheduled_dj: name(dj),
       into: [name(target.a), name(target.b)].join(" vs "),
       ...(UUID.test(fill) ? { filled_by: name(fill) } : {}),
-      ...(walkover && opponent ? { straight_through: name(opponent) } : {}),
       dj_id: dj,
       battle_id: to,
     },
@@ -308,9 +310,7 @@ export async function rescheduleDj(_prev: ChangeResult, form: FormData): Promise
   const what = opponent
     ? UUID.test(fill)
       ? ` ${name(fill)} takes their place against ${name(opponent)}.`
-      : walkover
-        ? ` ${name(opponent)} goes straight through to the Quarter Finals.`
-        : ""
+      : ""
     : "";
   return {
     ok: true,
@@ -321,26 +321,27 @@ export async function rescheduleDj(_prev: ChangeResult, form: FormData): Promise
 }
 
 /**
- * A DJ didn't show up: they're out. Their opponent goes straight through
- * (`through`), or joins another battle as its third DJ (`join`, a three-way).
- * Out of a three-way, the other two play head to head. Works after doors
- * open (door tickets go with the opponent), not once judges' scores are in.
+ * A DJ didn't show up. Normally nothing changes here: the battle stays as it
+ * is, the DJ who played is scored and the no-show gets 0 (out on publish).
+ * The one rearrangement: two DJs whose opponents both didn't show battle
+ * each other instead (`pair`). Nobody goes straight through.
  */
+const LEAVE_IT =
+  "Leave the battle as it is: score the DJ who played and type 0 for the one who didn't show. They're out when the night is published.";
+
 export async function noShow(_prev: ChangeResult, form: FormData): Promise<ChangeResult> {
   const admin = await getAdminUser();
   if (!admin) return SIGNED_OUT;
   const dj = String(form.get("dj_id") ?? "");
   const mode = String(form.get("mode") ?? "");
-  const to = String(form.get("battle_id") ?? "");
   if (!UUID.test(dj)) return { ok: false, message: "Pick who didn't show up." };
+  if (mode !== "pair") return { ok: false, message: LEAVE_IT };
   const state = await loadAdminChallengers(CURRENT_SEASON);
   if (!state.ready) return { ok: false, message: state.error };
   const name = (id: string | null | undefined) => (id ? (state.djs.get(id)?.name ?? "a DJ") : "");
   const from = state.battles.find((x) => [x.a, x.b, x.c].includes(dj));
   if (!from) return { ok: false, message: "That's changed since the page loaded. Reload the page." };
-  const target = UUID.test(to) ? state.battles.find((x) => x.id === to) : null;
   const rest = [from.a, from.b, from.c].filter((v): v is string => Boolean(v) && v !== dj);
-  const affected = new Set([...rest, target?.a, target?.b].filter((v): v is string => Boolean(v)));
 
   // Neither showed: two half-empty battles become one.
   if (mode === "pair" && !from.c) {
@@ -368,31 +369,13 @@ export async function noShow(_prev: ChangeResult, form: FormData): Promise<Chang
     };
   }
 
-  const { error } = await createSupabaseAdminClient().rpc("challenger_no_show", {
-    p_season: CURRENT_SEASON,
-    p_dj: dj,
-    p_mode: from.c ? "three" : mode,
-    p_target: target?.id ?? null,
-  });
-  if (error) return friendly(error, "save that");
-  const outcome = from.c
-    ? `${rest.map(name).join(" and ")} play head to head`
-    : mode === "through"
-      ? `${name(rest[0])} goes straight through`
-      : `${name(rest[0])} joins ${name(target?.a)} vs ${name(target?.b)} (now a three-way)`;
-  await recordAudit("challenger.drop", { stage_name: name(dj), no_show: true, outcome, dj_id: dj }, admin);
-  refresh();
-  const now = state.record?.confirmedAt ? await emailNow() : false;
-  return {
-    ok: true,
-    message: `${name(dj)} is out (didn't show). ${outcome}. ${state.record?.confirmedAt ? emailed(affected.size, now) : ""}`.trim(),
-  };
+  return { ok: false, message: LEAVE_IT };
 }
 
 /**
  * Take a DJ off their battle onto the waiting list (no new night yet). Their
- * opponent: someone from a three-way takes the spot (`fill`), straight
- * through (`through`), or onto the waiting list too (`hold`).
+ * opponent: someone from a three-way takes the spot (`fill`), or onto the
+ * waiting list too (`hold`). Nobody goes straight through.
  */
 export async function holdDj(_prev: ChangeResult, form: FormData): Promise<ChangeResult> {
   const admin = await getAdminUser();
@@ -402,6 +385,7 @@ export async function holdDj(_prev: ChangeResult, form: FormData): Promise<Chang
   const fill = String(form.get("fill_dj") ?? "");
   const note = String(form.get("note") ?? "").slice(0, 200);
   if (!UUID.test(dj)) return { ok: false, message: "Pick the DJ first." };
+  if (mode === "through") return { ok: false, message: NO_STRAIGHT_THROUGH };
   const state = await loadAdminChallengers(CURRENT_SEASON);
   if (!state.ready) return { ok: false, message: state.error };
   const name = (id: string | null | undefined) => (id ? (state.djs.get(id)?.name ?? "a DJ") : "");
@@ -424,9 +408,7 @@ export async function holdDj(_prev: ChangeResult, form: FormData): Promise<Chang
     ? `${rest.map(name).join(" and ")} play head to head`
     : mode === "fill"
       ? `${name(fill)} takes their place against ${name(opp)}`
-      : mode === "through"
-        ? `${name(opp)} goes straight through for now`
-        : `${name(opp)} is on the waiting list too`;
+      : `${name(opp)} is on the waiting list too`;
   await recordAudit("challenger.move", { waiting: name(dj), outcome, dj_id: dj }, admin);
   refresh();
   const now = state.record?.confirmedAt && mode !== "hold" ? await emailNow() : false;

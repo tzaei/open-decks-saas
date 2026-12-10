@@ -36,7 +36,8 @@ function save(op: DraftOp): Promise<ChangeResult> {
     case "hold":
       return holdDj(null, fd({ dj_id: op.dj, ...(op.mode ? { opp_mode: op.mode } : {}) }));
     case "out":
-      return noShow(null, fd({ dj_id: op.dj, mode: "through" }));
+      // Not offered any more: a no-show stays in their battle and is scored 0.
+      return Promise.resolve({ ok: false, message: "Leave the battle as it is and score the no-show 0." });
     case "join":
       return placeHeld(null, fd({ dj_id: op.dj, mode: "join", battle_id: op.battleId }));
     case "newBattle":
@@ -316,35 +317,15 @@ export function KnockoutBoard({
             title: `${s.dj.name} goes on the waiting list`,
             text: `${names(opp.map((d) => d.name))} play head to head. Place ${s.dj.name} later.`,
           },
-          {
-            key: "out",
-            op: { kind: "out", dj: s.dj.id },
-            title: `${s.dj.name} didn't show: out`,
-            text: `${names(opp.map((d) => d.name))} play head to head.`,
-            tone: "out",
-          },
         );
       } else {
         const o = opp[0]!;
         options.push(
           {
-            key: "through",
-            op: { kind: "hold", dj: s.dj.id, mode: "through" },
-            title: `${s.dj.name} waits, ${o.name} goes through for now`,
-            text: `${s.dj.name} goes on the waiting list. ${o.name} has no opponent until you drag someone onto them.`,
-          },
-          {
             key: "both",
             op: { kind: "hold", dj: s.dj.id, mode: "hold" },
             title: `${s.dj.name} and ${o.name} both wait`,
             text: `Both go on the waiting list, and the battle is taken off the night. Pair them with others later.`,
-          },
-          {
-            key: "out",
-            op: { kind: "out", dj: s.dj.id },
-            title: `${s.dj.name} didn't show: out`,
-            text: `${s.dj.name} is out of the Knockouts. ${o.name} goes straight through.`,
-            tone: "out",
           },
         );
       }
