@@ -70,6 +70,8 @@ export function buildTodos(input: {
   knockouts?: { locked: boolean; confirmed: boolean } | null;
   /** Knockout DJs on the waiting list (no battle yet). */
   knockoutWaiting?: number;
+  /** Knockout nights with battles whose results aren't published yet. */
+  unpublishedKnockouts?: { id: string; label: string; starts_at: string; status: string | null }[];
 }): Todo[] {
   const { nowMs } = input;
   const todos: Todo[] = [];
@@ -115,6 +117,22 @@ export function buildTodos(input: {
         urgent: true,
       });
     }
+  }
+
+  // A Knockout night that's over with no results published: the DJs don't
+  // know who goes through, and nobody is emailed. (On the night itself, the
+  // "Tonight is…" item above already says to publish.)
+  for (const n of input.unpublishedKnockouts ?? []) {
+    if (n.status === "cancelled" || denverNightOf(n.starts_at) >= tonightKey) continue;
+    const day = dayWords(denverNightOf(n.starts_at));
+    todos.push({
+      key: `results-${n.id}`,
+      title: `Publish the results for ${n.label} (${day})`,
+      detail: `${n.label}'s results aren't in yet. Enter any missing scores (0 for a DJ who didn't show), then tap Publish so the DJs find out who goes through.`,
+      href: `/admin/tonight?night=${encodeURIComponent(n.id)}`,
+      cta: "Enter the results",
+      urgent: true,
+    });
   }
 
   // DJs on the Knockout waiting list have no battle: placed, or they'd slip through.
@@ -242,7 +260,7 @@ export async function loadAdminTodos(supabase: Supabase, nowMs: number, isSuper:
       return fallback;
     }
   };
-  const [events, late, inbox, copy, settings, openDjs, ko, holds] = await Promise.all([
+  const [events, late, inbox, copy, settings, openDjs, ko, holds, koNights, koBattles] = await Promise.all([
     soft(
       supabase
         .from("events")
@@ -298,7 +316,26 @@ export async function loadAdminTodos(supabase: Supabase, nowMs: number, isSuper:
       supabase.from("challenger_holds").select("dj_id", { count: "exact", head: true }),
       { count: 0 } as { count: number | null },
     ),
+    // Knockout nights in the last 60 days with no results published…
+    soft(
+      supabase
+        .from("events")
+        .select("id, label, starts_at, status")
+        .eq("kind", "challenger")
+        .eq("hidden", false)
+        .is("results_published_at", null)
+        .lt("starts_at", nowIso)
+        .gte("starts_at", new Date(nowMs - 60 * DAY).toISOString())
+        .order("starts_at"),
+      { data: null } as { data: { id: string; label: string; starts_at: string; status: string | null }[] | null },
+    ),
+    // …that have battles on them still to publish (old seasons' nights don't).
+    soft(
+      supabase.from("challenger_battles").select("event_id").is("published_at", null).not("event_id", "is", null).limit(500),
+      { data: null } as { data: { event_id: string | null }[] | null },
+    ),
   ]);
+  const withBattles = new Set((koBattles.data ?? []).map((b) => b.event_id));
   const copyMap = new Map((copy.data ?? []).map((r) => [r.key, r.value ?? ""]));
   const allSwitch = (copyMap.get("auto.all") ?? "").trim().toLowerCase();
   return buildTodos({
@@ -314,5 +351,6 @@ export async function loadAdminTodos(supabase: Supabase, nowMs: number, isSuper:
     noMainAdmin: !(copyMap.get("admin.main_email") ?? "").trim(),
     knockouts: ko.data ? { locked: Boolean(ko.data.locked_at), confirmed: Boolean(ko.data.confirmed_at) } : null,
     knockoutWaiting: holds.count ?? 0,
+    unpublishedKnockouts: (koNights.data ?? []).filter((n) => withBattles.has(n.id)),
   });
 }
