@@ -12,6 +12,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CopyGuard } from "@/components/CopyGuard";
 import "./globals.css";
+import { currentVenue } from "@/lib/venue";
 
 /** Display — industrial signage lineage; carries the hero and DJ names. */
 const bigShoulders = Big_Shoulders({
@@ -99,27 +100,37 @@ async function resolveSiteUrl(): Promise<string> {
   return `${proto}://${host}`;
 }
 
+/**
+ * Every page is built for its venue at the moment it's asked for, never once
+ * ahead of time: a page built in advance has no venue, and if it had one it
+ * would show that venue's front page to every venue.
+ */
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await resolveSiteUrl();
+  // Each venue's own name; the sales site (no venue) is just Open Decks.
+  const venueName = await currentVenue()
+    .then((v) => v?.name ?? null)
+    .catch(() => null);
+  const title = venueName ? `OPEN DECKS at ${venueName}` : "Open Decks: DJ competitions for your venue";
+  const description = venueName
+    ? `The DJ competition at ${venueName}: sign up, get drawn, play, and get voted through.`
+    : "Run a DJ competition at your venue: sign-ups, the draw, fan voting, judges and Knockouts, under your own name.";
 
   return {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "OPEN DECKS. Best DJ in Denver | The Warehouse at the Tavern",
+    default: title,
     template: "%s · OPEN DECKS",
   },
-  description:
-    "Denver's DJ competition at The Warehouse. Season 2 is open: sign up, get drawn on a Wednesday, and compete for a $6,000 six-month residency and Best DJ in Denver.",
+  description,
   openGraph: {
-    title: "OPEN DECKS Season 2 · Enter the draw",
-    description:
-      "Season 2 at The Warehouse, Denver. A $6,000 grand prize: a six-month residency. Sign up and get drawn.",
+    title,
+    description,
     url: siteUrl,
-    siteName: "OPEN DECKS at The Warehouse",
+    siteName: title,
     type: "website",
-    // Season 2 card. A new filename rather than overwriting og-default.png, so
-    // apps that cached the Season 1 picture by URL fetch the new one.
-    images: [{ url: "/og-season2.png", width: 1200, height: 630, alt: "OPEN DECKS Season 2. Grand prize: a 6-month residency, $6,000 payout. Enter the draw." }],
   },
   twitter: { card: "summary_large_image" },
   // The Warehouse waveform — the one part of the mark that still reads at 16px.
