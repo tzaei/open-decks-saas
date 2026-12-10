@@ -20,6 +20,12 @@ export type VenueHostConfig = {
   platformDomain?: string | null;
   /** The venue for localhost, preview deploys and while there's no platform domain. */
   devVenue?: string | null;
+  /**
+   * A venue picked with /switch-venue, for testing many venues before the
+   * platform domain exists. Only used where devVenue would be (localhost,
+   * previews, no platform domain); a real venue address always wins.
+   */
+  switchedVenue?: string | null;
 };
 
 /** Slugs a venue can't take: they're the platform's own addresses. */
@@ -56,7 +62,8 @@ const isLocal = (host: string) =>
 export function venueFromHost(rawHost: string | null | undefined, config: VenueHostConfig): VenueHost {
   const host = normalizeHost(rawHost);
   const platform = normalizeHost(config.platformDomain ?? null);
-  const dev = config.devVenue && isVenueSlug(config.devVenue) ? config.devVenue : null;
+  const switched = config.switchedVenue && isVenueSlug(config.switchedVenue) ? config.switchedVenue : null;
+  const dev = switched ?? (config.devVenue && isVenueSlug(config.devVenue) ? config.devVenue : null);
   const fallback: VenueHost = dev ? { kind: "venue", slug: dev } : { kind: "platform" };
 
   if (!host) return fallback;
@@ -100,3 +107,6 @@ export function decodeVenueHost(raw: string | null | undefined): VenueHost {
   }
   return { kind: "platform" };
 }
+
+/** The cookie /switch-venue sets (testing only, see switchedVenue). */
+export const SWITCH_COOKIE = "od-venue";

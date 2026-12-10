@@ -58,3 +58,11 @@ test("the header round-trips, and junk reads as the platform", () => {
   assert.deepEqual(decodeVenueHost("nonsense"), { kind: "platform" });
   assert.deepEqual(decodeVenueHost(null), { kind: "platform" });
 });
+
+test("a switched venue stands in for the dev venue, and never for a real address", () => {
+  assert.deepEqual(venueFromHost("open-decks-saas.vercel.app", { devVenue: "demo", switchedVenue: "bar-two" }), { kind: "venue", slug: "bar-two" });
+  assert.deepEqual(venueFromHost("localhost:3000", { devVenue: "demo", switchedVenue: "bar-two" }), { kind: "venue", slug: "bar-two" });
+  assert.deepEqual(venueFromHost("bar-one.opendecks.app", { ...live, switchedVenue: "bar-two" }), { kind: "venue", slug: "bar-one" });
+  assert.deepEqual(venueFromHost("opendecks.app", { ...live, switchedVenue: "bar-two" }), { kind: "platform" });
+  assert.deepEqual(venueFromHost("localhost", { devVenue: "demo", switchedVenue: "NOT A SLUG" }), { kind: "venue", slug: "demo" });
+});
