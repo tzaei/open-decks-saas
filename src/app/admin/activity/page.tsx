@@ -13,6 +13,7 @@ import { INBOX_FORWARD_KEY } from "@/lib/inbox-forward";
 import { getAdminUser } from "@/lib/admin";
 import { PAGE_VIEW, hidesPageViews } from "@/lib/audit";
 import { pageLabel } from "@/lib/staff-activity";
+import { isHelper, personTones, scrubHelper, staffName } from "@/lib/staff-display";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Activity", robots: { index: false } };
@@ -107,7 +108,10 @@ export default async function ActivityPage({
   const entries = (data ?? []) as Entry[];
   const signIns = entries.filter((e) => e.action === "sign_in");
   // A refused sign-in is a stranger at the door, not staff.
-  const people = new Set(entries.filter((e) => e.action !== "sign_in_denied").map((e) => e.actor_email).filter(Boolean));
+  const people = new Set(
+    entries.filter((e) => e.action !== "sign_in_denied").map((e) => (e.actor_email ? staffName(e.actor_email) : null)).filter(Boolean),
+  );
+  const toneOf = personTones(entries.map((e) => e.actor_email));
 
   return (
     <AdminPage
@@ -136,21 +140,20 @@ export default async function ActivityPage({
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className={`px-5 py-3.5 ${
+              className={`border-l-4 px-5 py-3.5 ${toneOf(entry.actor_email).bar} ${
                 entry.action === "sign_in_denied" ? "bg-gold/[0.08]" : ""
               }`}
             >
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                <p className="text-sm text-bone">
-                  <span className="font-semibold">
-                    {entry.actor_email ?? "unknown"}
-                  </span>{" "}
-                  <span className="text-bone-dim">
-                    {verbFor(entry)}
+                <p className="text-[0.9375rem] leading-relaxed text-bone">
+                  <span
+                    className={`mr-1.5 inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${toneOf(entry.actor_email).chip}`}
+                    title={entry.actor_email && !isHelper(entry.actor_email) ? entry.actor_email : undefined}
+                  >
+                    {staffName(entry.actor_email)}
                   </span>
-                  {describeEntry(entry) && (
-                    <span className="text-bone">, {describeEntry(entry)}</span>
-                  )}
+                  <span className="text-bone-dim">{scrubHelper(verbFor(entry))}</span>
+                  {describeEntry(entry) && <span className="text-bone">, {scrubHelper(describeEntry(entry)!)}</span>}
                 </p>
 
                 <p className="shrink-0 text-sm text-bone-dim font-medium">

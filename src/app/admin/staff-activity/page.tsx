@@ -25,6 +25,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { AdminPage, EmptyState, Panel, Pill } from "../Chrome";
 import { BTN_QUIET, HINT, ROWS } from "../ui";
 import { withVenueRoles } from "@/lib/venue-staff";
+import { isHelper, scrubHelper, staffName } from "@/lib/staff-display";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ type Row = {
 };
 
 const nameOf = (u: { email?: string | null; user_metadata?: unknown }) => {
+  if (isHelper(u.email)) return staffName(u.email);
   const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
   for (const key of ["name", "full_name", "display_name"]) {
     const v = meta[key];
@@ -101,7 +103,8 @@ export default async function StaffActivityPage({
     .map((u) => ({
       id: u.id,
       name: nameOf(u),
-      email: u.email ?? "(no email)",
+      // The helper login's address is never shown.
+      email: isHelper(u.email) ? staffName(u.email) : (u.email ?? "(no email)"),
       role: roleOf(u),
       twoStep: twoStep.has(u.id),
       authLastIn: u.last_sign_in_at ?? null,
@@ -333,7 +336,7 @@ async function Timeline({ person, range, nowMs }: { person: Person; range: Range
                         kind === "view" ? "text-bone-dim" : "font-semibold text-bone"
                       }`}
                     >
-                      {text}
+                      {scrubHelper(text)}
                       {device && kind !== "sign-in" && (
                         <span className="block text-sm font-normal text-bone-dim sm:hidden">{device}</span>
                       )}
