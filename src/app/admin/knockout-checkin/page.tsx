@@ -64,7 +64,7 @@ export default async function KnockoutCheckInPage({
       title="DJ check-in"
       intro={`${night.label}, ${day(night.startsAt)}.`}
       action={
-        <Link href="/admin/door" className="inline-flex min-h-11 items-center text-sm font-medium text-haze underline underline-offset-2">
+        <Link href={`/admin/door?night=${night.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-haze underline underline-offset-2">
           Door tickets →
         </Link>
       }
