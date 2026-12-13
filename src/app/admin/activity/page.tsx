@@ -13,7 +13,8 @@ import { INBOX_FORWARD_KEY } from "@/lib/inbox-forward";
 import { getAdminUser } from "@/lib/admin";
 import { PAGE_VIEW, hidesPageViews } from "@/lib/audit";
 import { pageLabel } from "@/lib/staff-activity";
-import { isHelper, personTones, scrubHelper, staffName } from "@/lib/staff-display";
+import { loadPersonColors } from "@/lib/person-colors";
+import { isHelper, scrubHelper, staffName, toneFrom } from "@/lib/staff-display";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Activity", robots: { index: false } };
@@ -111,7 +112,7 @@ export default async function ActivityPage({
   const people = new Set(
     entries.filter((e) => e.action !== "sign_in_denied").map((e) => (e.actor_email ? staffName(e.actor_email) : null)).filter(Boolean),
   );
-  const toneOf = personTones(entries.map((e) => e.actor_email));
+  const toneOf = toneFrom(await loadPersonColors(supabase, entries.map((e) => e.actor_email)));
 
   return (
     <AdminPage

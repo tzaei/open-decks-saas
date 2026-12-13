@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { personTones, scrubHelper, staffName } from "./staff-display.ts";
+import { assignColors, personKey, scrubHelper, staffName, toneFrom } from "./staff-display.ts";
 
 test("staff show by first name; the helper login is the Assistant", () => {
   assert.equal(staffName("kevin@taverndenver.com"), "Kevin");
@@ -13,11 +13,26 @@ test("staff show by first name; the helper login is the Assistant", () => {
   assert.equal(scrubHelper("Done by Claude for the owner"), "Done by the assistant for the owner");
 });
 
-test("each person gets their own colour; the assistant is grey", () => {
-  const who = ["kevin@taverndenver.com", "jake@taverndenver.com", "claude-test@example.com", "chris@taverndenver.com", "kevin@taverndenver.com"];
-  const tone = personTones(who);
-  const people = ["chris@taverndenver.com", "jake@taverndenver.com", "kevin@taverndenver.com"].map((w) => tone(w).text);
-  assert.equal(new Set(people).size, 3);
+test("a colour is given once and never moves; the assistant is grey", () => {
+  const saved = { "chris@taverndenver.com": "haze", "kevin@taverndenver.com": "gold" };
+  const who = ["kevin@taverndenver.com", "jake@taverndenver.com", "claude-test@example.com", "Chris@taverndenver.com", "Superadmin"];
+  const { colors, added } = assignColors(saved, who, () => 0);
+  assert.ok(added);
+  assert.equal(colors["chris@taverndenver.com"], "haze");
+  assert.equal(colors["kevin@taverndenver.com"], "gold");
+  assert.ok(colors["jake@taverndenver.com"] && !["haze", "gold"].includes(colors["jake@taverndenver.com"]!));
+  assert.equal(Object.keys(colors).length, 3);
+  // Nothing new: nothing changes.
+  assert.deepEqual(assignColors(colors, who), { colors, added: false });
+  const tone = toneFrom(colors);
+  assert.equal(tone("chris@taverndenver.com").text, "text-haze");
   assert.equal(tone("claude-test@example.com").text, "text-bone-dim");
   assert.equal(tone("Superadmin").text, "text-bone-dim");
+  assert.equal(personKey("jamie.grittner@me.com (admin script)"), "jamie.grittner@me.com");
+});
+
+test("once every colour is taken, a new person still gets one", () => {
+  const full = { a: "haze", b: "acid", c: "reflection", d: "gold", e: "amber", f: "laser" };
+  const { colors } = assignColors(full, ["new@x.com"], () => 0.99);
+  assert.equal(colors["new@x.com"], "laser");
 });

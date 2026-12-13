@@ -25,25 +25,54 @@ export const scrubHelper = (text: string) => text.replace(/\bclaude\b/gi, "the a
 /** One look per person: text colour, a tinted chip and a bar down the row. */
 export type PersonTone = { text: string; chip: string; bar: string };
 
-const TONES: PersonTone[] = [
-  { text: "text-haze", chip: "bg-haze/15 text-haze ring-1 ring-haze/40", bar: "border-l-haze" },
-  { text: "text-acid", chip: "bg-acid/15 text-acid ring-1 ring-acid/40", bar: "border-l-acid" },
-  { text: "text-reflection", chip: "bg-reflection/15 text-reflection ring-1 ring-reflection/40", bar: "border-l-reflection" },
-  { text: "text-gold", chip: "bg-gold/15 text-gold ring-1 ring-gold/40", bar: "border-l-gold" },
-  { text: "text-amber", chip: "bg-amber/15 text-amber ring-1 ring-amber/40", bar: "border-l-amber" },
-  { text: "text-laser", chip: "bg-laser/15 text-laser ring-1 ring-laser/40", bar: "border-l-laser" },
-];
+/** The colours, by name: a person's colour is saved by name, so it never moves. */
+export const TONES: Record<string, PersonTone> = {
+  haze: { text: "text-haze", chip: "bg-haze/15 text-haze ring-1 ring-haze/40", bar: "border-l-haze" },
+  acid: { text: "text-acid", chip: "bg-acid/15 text-acid ring-1 ring-acid/40", bar: "border-l-acid" },
+  reflection: { text: "text-reflection", chip: "bg-reflection/15 text-reflection ring-1 ring-reflection/40", bar: "border-l-reflection" },
+  gold: { text: "text-gold", chip: "bg-gold/15 text-gold ring-1 ring-gold/40", bar: "border-l-gold" },
+  amber: { text: "text-amber", chip: "bg-amber/15 text-amber ring-1 ring-amber/40", bar: "border-l-amber" },
+  laser: { text: "text-laser", chip: "bg-laser/15 text-laser ring-1 ring-laser/40", bar: "border-l-laser" },
+};
 const QUIET: PersonTone = { text: "text-bone-dim", chip: "bg-bone/10 text-bone-dim ring-1 ring-bone/20", bar: "border-l-bone/20" };
 
+/** The email a log entry belongs to ("jamie@x.com (admin script)" → "jamie@x.com"), or null for the assistant and automatic entries. */
+export function personKey(who: string | null | undefined): string | null {
+  if (!who || isHelper(who)) return null;
+  const m = /[^@\s]+@[^\s)]+/.exec(who);
+  return m ? m[0].toLowerCase() : null;
+}
+
+/** Saved colours: email → colour name. */
+export type ColorMap = Record<string, string>;
+
 /**
- * A colour for each person in a list. People with a real email get the bright
- * colours in A-to-Z order of their name (so they don't clash on one page);
- * the assistant and automatic entries are grey.
+ * Give everyone not in `saved` a colour, at random from the ones nobody has
+ * yet (any colour once all are taken). Never changes a saved colour. Pure:
+ * returns the new map and whether anything was added.
  */
-export function personTones(who: (string | null | undefined)[]): (person: string | null | undefined) => PersonTone {
-  const people = [...new Set(who.filter((w): w is string => Boolean(w && w.includes("@") && !isHelper(w))).map(staffName))].sort(
-    (a, b) => a.localeCompare(b),
-  );
-  const tone = new Map(people.map((p, i) => [p, TONES[i % TONES.length]!]));
-  return (person) => (person && person.includes("@") && !isHelper(person) ? (tone.get(staffName(person)) ?? QUIET) : QUIET);
+export function assignColors(
+  saved: ColorMap,
+  who: (string | null | undefined)[],
+  rand: () => number = Math.random,
+): { colors: ColorMap; added: boolean } {
+  const colors: ColorMap = { ...saved };
+  let added = false;
+  for (const key of new Set(who.map(personKey).filter((k): k is string => Boolean(k)))) {
+    if (colors[key] && TONES[colors[key]!]) continue;
+    const taken = new Set(Object.values(colors));
+    const free = Object.keys(TONES).filter((c) => !taken.has(c));
+    const pool = free.length ? free : Object.keys(TONES);
+    colors[key] = pool[Math.floor(rand() * pool.length)]!;
+    added = true;
+  }
+  return { colors, added };
+}
+
+/** The look for a log entry's person; the assistant and automatic entries are grey. */
+export function toneFrom(colors: ColorMap): (who: string | null | undefined) => PersonTone {
+  return (who) => {
+    const key = personKey(who);
+    return (key && TONES[colors[key] ?? ""]) || QUIET;
+  };
 }
