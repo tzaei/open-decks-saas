@@ -1284,7 +1284,18 @@ export type KnockoutResult = {
 };
 
 /** One DJ's points in a published battle, as a table row. */
-export type ScoreRow = { name: string; judges: number; tickets: number; door: number; total: number; won: boolean };
+export type ScoreRow = {
+  name: string;
+  judges: number;
+  tickets: number;
+  door: number;
+  total: number;
+  won: boolean;
+  /** This is the DJ whose profile it is. */
+  me: boolean;
+  /** Lost, but saved by the judges. */
+  saved: boolean;
+};
 
 /**
  * The result card for one DJ in a published battle. Null before the battle's
@@ -1328,7 +1339,16 @@ export function knockoutResult(
   const rows: ScoreRow[] = scores.length
     ? order.map((d) => {
         const tickets = Math.max(0, d.tickets ?? 0);
-        return { name: d.name, judges: d.judges!, tickets, door: doorPoints(tickets), total: djPoints(d)!, won: d.id === winner.id };
+        return {
+          name: d.name,
+          judges: d.judges!,
+          tickets,
+          door: doorPoints(tickets),
+          total: djPoints(d)!,
+          won: d.id === winner.id,
+          me: d.id === djId,
+          saved: d.id !== winner.id && (b.savedIds ?? []).includes(d.id),
+        };
       })
     : [];
   return {

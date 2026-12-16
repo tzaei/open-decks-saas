@@ -969,8 +969,8 @@ test("profile result: two-way win and loss, with door tickets", () => {
     through: true,
     scores: ["GRVF: judges 20 + 3 door tickets (+6) = 26 points", "JDAWG: judges 22 points"],
     rows: [
-      { name: "GRVF", judges: 20, tickets: 3, door: 6, total: 26, won: true },
-      { name: "JDAWG", judges: 22, tickets: 0, door: 0, total: 22, won: false },
+      { name: "GRVF", judges: 20, tickets: 3, door: 6, total: 26, won: true, me: true, saved: false },
+      { name: "JDAWG", judges: 22, tickets: 0, door: 0, total: 22, won: false, me: false, saved: false },
     ],
   });
   assert.equal(win.line, "Beat JDAWG · through to the Quarter Finals");
@@ -1226,6 +1226,8 @@ test("saves: the bracket and profile say Saved, the battle's result stands", () 
   assert.equal(saved.through, false);
   assert.equal(saved.saved, true);
   assert.equal(saved.rows[0]!.won, true);
+  assert.equal(saved.rows[1]!.me, true);
+  assert.equal(saved.rows[1]!.saved, true);
   assert.equal(challengerLine(k, "s2", dec2)!.result!.saved, undefined);
   // Not published: no saves show, even if a row carried them.
   const before = buildPublicChallengers([published({ saved_ids: ["s5"], published_at: null })])!;

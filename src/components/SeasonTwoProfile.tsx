@@ -154,11 +154,9 @@ export function SeasonTwoProfile({
                 >
                   See the Knockouts
                 </Link>
-                <p className="mt-3 text-xs text-bone-dim">
-                  {knockout.result
-                    ? "The judges' totals, plus 2 points for every door ticket."
-                    : "Judges only from here. Seeded by their Open Decks night."}
-                </p>
+                {!knockout.result && (
+                  <p className="mt-3 text-xs text-bone-dim">Judges only from here. Seeded by their Open Decks night.</p>
+                )}
               </>
             ) : judged ? (
               <>
