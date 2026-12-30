@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import { ordinal } from "./results-email.ts";
 import type { Assigned, ChallengerGroup } from "./challenger-groups.ts";
 
@@ -18,7 +19,7 @@ import type { Assigned, ChallengerGroup } from "./challenger-groups.ts";
  * Pure functions on assigned rows, so every date and every claim is tested.
  */
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export type NightInfo = {
   /** When it starts, ISO. */
@@ -208,7 +209,7 @@ export function challengerLetter(
       [
         `- Your night: ${on}`,
         `- Doors: ${clockAt(mine.doorsAt)}`,
-        `- Where: The Warehouse, 2301 Blake St #200, Denver`,
+        `- Where: ${BRAND.venueLine}`,
         `- Your set: 10 minutes, live`,
       ].join("\n"),
       `---`,

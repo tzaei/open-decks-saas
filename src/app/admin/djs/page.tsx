@@ -132,7 +132,7 @@ export default async function AdminDjsPage({
   }
 
   const active = (djs ?? []).filter((d) => d.status === "active").length;
-  const host = (await headers()).get("host") ?? "opendecks.taverndenver.com";
+  const host = (await headers()).get("host") ?? "";
   /* A walk-in's own profile link, while it still works. */
   const liveProfileLink = (dj: Record<string, unknown>) => {
     const token = dj.profile_token as string | null;

@@ -4,6 +4,8 @@ import { signupsOpen } from "@/lib/signups-state";
 import { ContactFab } from "./ContactFab";
 import { MobileNav } from "./MobileNav";
 import { WarehouseMark } from "./Wordmarks";
+import { brandValues } from "@/lib/brand";
+import { venueBrand } from "@/lib/brand-server";
 import { OpenDecksWordmark } from "./Wordmarks";
 
 const NAV = [
@@ -50,6 +52,10 @@ export async function SiteHeader() {
 
 export async function SiteFooter() {
   const nav = (await signupsOpen()) ? NAV : NAV.filter((item) => item.href !== "/signup");
+  // The venue's own name and address (brand.ts). No venue here: no line.
+  const venueAddress = await venueBrand()
+    .then((b) => brandValues(b).address)
+    .catch(() => "");
   return (
     <>
       <ContactFab />
@@ -77,7 +83,7 @@ export async function SiteFooter() {
           </nav>
 
           <div className="flex w-full flex-col items-center gap-2 border-t border-smoke-2/60 pt-6 text-[0.75rem] text-bone-dim sm:flex-row sm:justify-between">
-            <p>The Warehouse at the Tavern · 2301 Blake St, Denver</p>
+            <p>{venueAddress}</p>
             <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
               {/* The maker's mark: the whole site, design, code and voting. */}
               <span>

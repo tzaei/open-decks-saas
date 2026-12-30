@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import "server-only";
 
 import type { createSupabaseAdminClient } from "./supabase/server";
@@ -1056,7 +1057,7 @@ async function sendLastNight(
       // Promotional rather than transactional: these people are not on the
       // board, so this is us asking them to come to a show. It carries the
       // one-click unsubscribe every marketing send has to.
-      unsubscribeUrl: `https://opendecks.taverndenver.com/unsubscribe?t=${signUnsubscribe(letter.to)}`,
+      unsubscribeUrl: `${BRAND.site}/unsubscribe?t=${signUnsubscribe(letter.to)}`,
     });
 
     if (result.sent) {
@@ -2082,7 +2083,7 @@ export async function sendRoundThreeFixtures(
     (djs ?? []).map((d) => [d.id as string, (d.booking_email as string | null)?.trim() || null]),
   );
 
-  const SITE = "https://opendecks.taverndenver.com";
+  const SITE = BRAND.site;
   const letters = roundThreeFixtureLetters(
     round.matches.flatMap((m) =>
       [
@@ -2195,7 +2196,7 @@ export async function sendQuarterFinalResults(
     (djs ?? []).map((d) => [d.id as string, (d.booking_email as string | null)?.trim() || null]),
   );
 
-  const SITE = "https://opendecks.taverndenver.com";
+  const SITE = BRAND.site;
   // The reminder goes to the six only, and never once the night has begun.
   if (options.reminder) {
     const { data: finale } = await supabase
@@ -2294,7 +2295,7 @@ export async function sendFinalRemixThanks(
     (djs ?? []).map((d) => [d.id as string, (d.booking_email as string | null)?.trim() || null]),
   );
 
-  const SITE = "https://opendecks.taverndenver.com";
+  const SITE = BRAND.site;
   const letters = finalRemixThankYouLetters(
     final.field.map((f) => ({
       stageName: f.stageName,

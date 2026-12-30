@@ -40,3 +40,12 @@ do $$ begin
 exception when insufficient_privilege then null;
 end $$;
 rollback;
+
+-- v1: Mountain time only (0077).
+begin;
+do $$ begin
+  insert into public.venues (slug, name, timezone) values ('ny-bar', 'NY Bar', 'America/New_York');
+  raise exception 'a non-Mountain venue was accepted';
+exception when check_violation then null;
+end $$;
+rollback;

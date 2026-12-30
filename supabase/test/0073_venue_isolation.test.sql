@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP 1
 begin;
 select public.create_venue('bar-one', 'Bar One') as a \gset
-select public.create_venue('bar-two', 'Bar Two', 'America/New_York') as b \gset
+select public.create_venue('bar-two', 'Bar Two') as b \gset
 update public.settings set voting_open = true where venue_id = :'a';
 
 -- As Bar One.

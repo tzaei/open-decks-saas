@@ -566,7 +566,7 @@ export async function walkInDj(_prev: ChangeResult, form: FormData): Promise<Cha
   revalidatePath("/admin/djs");
   const now = state.record?.confirmedAt ? await emailNow() : false;
   const token = (made as { profile_token?: string } | null)?.profile_token;
-  const host = (await headers()).get("host") ?? "opendecks.taverndenver.com";
+  const host = (await headers()).get("host") ?? "";
   return {
     ok: true,
     message: `${name(dj)} is out (didn't show). ${walkIn} takes their place against ${rest.map(name).join(" and ")}, and is checked in. ${

@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letters after the Knockout Quarter-Final, October 21.
  *
@@ -32,7 +33,7 @@ export type QuarterFinalLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 const KICKER = "Knockout Quarter-Final";
 
 /** The same apology in both letters: the delay is the same for everybody. */

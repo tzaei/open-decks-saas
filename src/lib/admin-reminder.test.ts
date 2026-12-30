@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { denverMidnight, planReminder } from "./admin-reminder.ts";
+import { branded } from "./test-brand.ts";
+
+import * as __admin_reminder from "./admin-reminder.ts";
+const { denverMidnight, planReminder } = branded(__admin_reminder);
 import type { Todo } from "./admin-todo.ts";
 
 const todo = (key: string, title = `Do ${key}`): Todo => ({ key, title, detail: "Why.", href: "/admin/events", cta: "Go", urgent: false });

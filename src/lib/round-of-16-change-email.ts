@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letters for the October 14 change.
  *
@@ -38,13 +39,13 @@ export type ChangeLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 const tonightCard = [
   `- Be there by: 7:30 PM`,
   `- Starts: 8:00 PM`,
   `- Your set: 20 minutes`,
-  `- Where: The Warehouse, 2301 Blake St #200`,
+  `- Where: ${BRAND.venueLine}`,
 ].join("\n");
 
 const and = (names: string[]) => names.join(" and ");
@@ -109,7 +110,7 @@ export function roundOf16ChangeLetters(rows: ChangeRow[]): ChangeLetter[] {
           `- Night: Wednesday, October 21`,
           `- Be there by: 7:30 PM`,
           `- Starts: 8:00 PM`,
-          `- Where: The Warehouse, 2301 Blake St #200`,
+          `- Where: ${BRAND.venueLine}`,
         ].join("\n"),
         `---`,
         `## Be ready to play twice`,

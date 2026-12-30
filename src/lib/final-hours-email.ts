@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import { ordinal, rankResults, type ResultRow } from "./results-email.ts";
 
 /**
@@ -37,7 +38,7 @@ export type FinalHoursLetter = {
   place: string;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 /** "Monday, August 24 at 9:00 AM" — venue time, always. */
 export function denverLong(iso: string): string {

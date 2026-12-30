@@ -11,6 +11,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { readBillingLock } from "@/lib/billing-lock";
 import { isPlatformOwner, loadMembership } from "@/lib/membership";
 import { PaymentGate } from "./PaymentGate";
+import { FillPreviews } from "./FillPreviews";
+import { venueBrand } from "@/lib/brand-server";
 import { foundingQuote, money, onboardingById } from "@/lib/plans";
 import { CURRENT_SEASON } from "@/lib/signup-terms";
 
@@ -121,12 +123,16 @@ export default async function AdminLayout({
     }
   }
 
+  // This venue's details, for the email previews on any admin page.
+  const brand = staff ? await venueBrand().catch(() => null) : null;
+
   return (
     // On a desktop the nav is a left sidebar and the pages flow beside it; on
     // a phone the nav renders as a compact top bar with a Menu button, and
     // this flex collapses to a plain column. min-w-0 keeps wide tables scrolling inside the pages
     // instead of pushing the sidebar off-screen.
     <div className="admin-ui lg:flex">
+      {brand && <FillPreviews brand={brand} />}
       {staff && !isOwner && (
         <Suspense fallback={null}>
           <ViewLogger />

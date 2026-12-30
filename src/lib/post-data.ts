@@ -41,7 +41,7 @@ const TICKER = "Every Wednesday at The Warehouse";
  * yet would break both. This is what a poster *prints*, which can name the
  * address people will type long before DNS catches up.
  */
-const SITE = (process.env.NEXT_PUBLIC_POSTER_URL ?? "opendecks.taverndenver.com")
+const SITE = (process.env.NEXT_PUBLIC_POSTER_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "")
   .replace(/^https?:\/\//, "")
   .replace(/\/+$/, "");
 

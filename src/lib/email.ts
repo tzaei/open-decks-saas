@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import "server-only";
 
 import { getCopy, type Copy } from "./copy";
@@ -93,7 +94,7 @@ async function nextDrawNight(): Promise<(NextDraw & { when: string }) | null> {
     return null;
   }
 }
-import { Resend } from "resend";
+import { brandedResend } from "./brand-server";
 
 import { logAutomaticEmail } from "./campaigns";
 
@@ -156,7 +157,7 @@ export async function sendVerificationCode(
   }
 
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       ...(replyTo ? { replyTo } : {}),
@@ -180,7 +181,7 @@ export async function sendVerificationCode(
         `Keep it to one vote a day from this address and your DJ's count is`,
         `safe. Ten friends voting once each beats one friend voting ten times.`,
         ``,
-        `OPEN DECKS at The Warehouse, Denver`,
+        `OPEN DECKS at ${BRAND.name}`,
       ].join("\n"),
       html: verificationHtml(code, djName),
     });
@@ -208,7 +209,7 @@ async function deliver(
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return { sent: false, error: "email_not_configured" };
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       ...(replyTo ? { replyTo } : {}),
@@ -254,7 +255,7 @@ export async function sendInboxForward(
   ];
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       replyTo: m.email,
@@ -338,7 +339,8 @@ function addDays(day: string, n: number): string {
   return at.toISOString().slice(0, 10);
 }
 
-export const SITE = "https://opendecks.taverndenver.com";
+/** The sending venue's site address: a placeholder, filled in at send time (brand.ts). */
+export const SITE = BRAND.site;
 
 /**
  * "Fri Aug 21, 9:00 AM" — short enough to sit under a headline in the artwork.
@@ -410,13 +412,13 @@ function shell(
         <tr>
           <td align="center" style="padding:26px 32px 0;text-align:center">
             <img src="${SITE}/warehouse-logo.png"
-                 width="160" height="49" alt="The Warehouse at the Tavern"
+                 width="160" height="49" alt="${BRAND.name}"
                  style="display:block;width:160px;height:auto;border:0;outline:none;text-decoration:none;margin:0 auto 14px" />
             <p style="margin:0;font-family:${MONO};font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:${INK.gold};text-align:center">
               Open Decks
             </p>
             <p style="margin:5px 0 0;font-family:${MONO};font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:${INK.faint};text-align:center">
-              At The Warehouse &middot; Denver
+              At ${BRAND.name}
             </p>
           </td>
         </tr>
@@ -437,10 +439,10 @@ function shell(
           <td align="center" style="padding:16px 32px 28px;text-align:center">
             <a href="${SITE}"
                style="font-family:${MONO};font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:${INK.gold};text-decoration:none">
-              opendecks.taverndenver.com
+              ${BRAND.host}
             </a>
             <p style="margin:8px 0 0;font-family:${MONO};font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:${INK.faint};text-align:center">
-              The Warehouse at The Tavern &middot; 2301 Blake St #200 &middot; Denver, CO
+              ${BRAND.address}
             </p>
           </td>
         </tr>
@@ -503,7 +505,7 @@ export async function sendDrawnNotice(
     }
   }
 
-  const site = "https://opendecks.taverndenver.com";
+  const site = BRAND.site;
   const page = slug ? `${site}/djs/${slug}` : `${site}/djs`;
 
   const when = (iso: string | null) =>
@@ -556,11 +558,11 @@ export async function sendDrawnNotice(
     ``,
     `People can vote once per person, per day, inside that window. Anyone who gives your name at the door on the night you play counts toward your score on top of the votes. That is the only time the door counts, it does not carry into the voting window.`,
     ``,
-    `OPEN DECKS at The Warehouse, Denver`,
+    `OPEN DECKS at ${BRAND.name}`,
   ];
 
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       ...(replyTo ? { replyTo } : {}),
@@ -692,7 +694,7 @@ export async function sendSignupConfirmation(
     return { sent: false, error: "email_not_configured" };
   }
 
-  const site = "https://opendecks.taverndenver.com";
+  const site = BRAND.site;
   const t = await getCopy();
   const nextDraw = await nextDrawNight();
 
@@ -745,11 +747,11 @@ export async function sendSignupConfirmation(
     ``,
     plain("email.signup_footer"),
     ``,
-    `OPEN DECKS at The Warehouse, Denver`,
+    `OPEN DECKS at ${BRAND.name}`,
   ];
 
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       ...(replyTo ? { replyTo } : {}),
@@ -938,7 +940,7 @@ export function campaignHtml({
           <td align="center" style="padding:26px 32px 0;text-align:center">
             <p style="margin:0;font-family:${MONO};font-size:10px;letter-spacing:.1em;color:${INK.faint};text-align:center">
               Don't want these? <a href="${escapeHtml(unsubscribeUrl)}" style="color:${INK.boneDim}">Unsubscribe</a>.
-              The Warehouse at the Tavern, Denver, CO.
+              ${BRAND.address}.
             </p>
           </td>
         </tr>`
@@ -1042,7 +1044,7 @@ export async function sendCampaignEmail({
   const blocks = parseBody(paragraphs.join("\n\n"));
 
   try {
-    const resend = new Resend(apiKey);
+    const resend = brandedResend(apiKey);
     const { error: sendError } = await resend.emails.send({
       from,
       ...(replyToOverride || replyTo ? { replyTo: replyToOverride || replyTo } : {}),
@@ -1056,7 +1058,7 @@ export async function sendCampaignEmail({
             ...blocksToText(blocks),
             ...(cta?.label && cta.url ? ["", `${cta.label}: ${cta.url}`] : []),
             ``,
-            `OPEN DECKS at The Warehouse, Denver`,
+            `OPEN DECKS at ${BRAND.name}`,
             ...(unsubscribeUrl ? [``, `Unsubscribe: ${unsubscribeUrl}`] : []),
           ].join("\n"),
       html: campaignHtml({

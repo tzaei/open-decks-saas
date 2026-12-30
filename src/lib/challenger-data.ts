@@ -6,7 +6,9 @@ import { djPhoto } from "./dj-photo";
 import { createSupabaseAdminClient } from "./supabase/server";
 import { mailablePhoto } from "./voting-open-email";
 
-const SITE = "https://opendecks.taverndenver.com";
+// Photo links saved with a full address (Tavern saved its own) are made
+// relative, so they work on any venue's site.
+const ORIGIN = /^https?:\/\/[^/]+/;
 
 /**
  * The challenger field, resolved from the board.
@@ -281,7 +283,7 @@ export async function challengerBoard(
    * the same photo has to be a relative path — which it already is underneath.
    */
   const webPhoto = (url: string | null) =>
-    url?.startsWith(SITE) ? url.slice(SITE.length).replace(/@\d+$/, "") : url;
+    url && ORIGIN.test(url) && url.includes("/djs/") ? url.replace(ORIGIN, "").replace(/@\d+$/, "") : url;
 
   /*
    * Hand-placed competitors are scored but not listed.

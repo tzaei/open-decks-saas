@@ -11,7 +11,8 @@ import Link from "next/link";
  */
 export function KitLink({ token, djName }: { token: string; djName?: string }) {
   const [copied, setCopied] = useState(false);
-  const url = `https://opendecks.taverndenver.com/kit/${token}`;
+  // This venue's own address: the page it's on.
+  const url = `${typeof window === "undefined" ? "" : window.location.origin}/kit/${token}`;
 
   return (
     <div className="mt-6 flex flex-col gap-4 rounded-lg border border-gold/30 bg-gold/[0.05] px-4 py-4">

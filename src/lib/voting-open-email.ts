@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letter that goes out the moment a week's voting opens.
  *
@@ -47,7 +48,7 @@ export type OpenLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 /** "Monday, August 24 at 9:00 AM" — venue time, always. */
 export function denverLong(iso: string): string {

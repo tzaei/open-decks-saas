@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/data";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { djPhoto } from "@/lib/dj-photo";
 import { POST_SIZES } from "@/lib/post-templates";
+import { siteOrigin } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your media kit · OPEN DECKS", robots: { index: false } };
@@ -43,7 +44,7 @@ export default async function KitPage({
   // its record-label layouts.
   const seasonTwo = ((dj.season as number | null) ?? 1) >= 2;
 
-  const profile = `https://opendecks.taverndenver.com/djs/${dj.slug}`;
+  const profile = `${await siteOrigin()}/djs/${dj.slug}`;
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-12">

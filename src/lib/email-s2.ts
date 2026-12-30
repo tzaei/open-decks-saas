@@ -20,12 +20,15 @@
  * fixed rows.
  */
 
+import { BRAND } from "./brand.ts";
 import { blocksToText, escapeHtml, plain, type Block, type Fact } from "./email-blocks.ts";
 
-export const S2_SITE = "https://opendecks.taverndenver.com";
+// The venue's details are placeholders here, filled in for whichever venue
+// is sending, just before it goes (src/lib/brand.ts, brand-server.ts).
+export const S2_SITE = BRAND.site;
 export const S2_HEADER_URL = `${S2_SITE}/email/s2-header.jpg`;
-export const S2_HEADER_ALT = "OPEN DECKS Season 2";
-export const S2_ADDRESS = "The Warehouse at the Tavern · 2301 Blake St · Denver";
+export const S2_HEADER_ALT = `OPEN DECKS at ${BRAND.name}`;
+export const S2_ADDRESS = BRAND.address;
 
 export const S2_SANS =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
@@ -164,7 +167,7 @@ export function s2Shell({
     unsubscribeUrl
       ? `<p style="${P};margin:0 0 14px;font-size:12px;line-height:1.6;color:${S2_INK.dim}">Don't want these? <a href="${escapeHtml(unsubscribeUrl)}" style="color:${S2_INK.dim};text-decoration:underline">Unsubscribe</a>.</p>`
       : "",
-    `<p style="${P};font-size:12px;line-height:1.6;color:${S2_INK.dim}"><a href="${S2_SITE}" style="color:${S2_INK.amber};text-decoration:none;font-weight:700">opendecks.taverndenver.com</a><br/>${escapeHtml(S2_ADDRESS)}</p>`,
+    `<p style="${P};font-size:12px;line-height:1.6;color:${S2_INK.dim}"><a href="${S2_SITE}" style="color:${S2_INK.amber};text-decoration:none;font-weight:700">${BRAND.host}</a><br/>${escapeHtml(S2_ADDRESS)}</p>`,
   ].join("");
 
   return `<!doctype html>
@@ -213,7 +216,7 @@ function footerText(opts: { footNote?: string; unsubscribeUrl?: string | null })
   return [
     ...(opts.footNote ? ["", opts.footNote] : []),
     "",
-    "opendecks.taverndenver.com",
+    BRAND.host,
     S2_ADDRESS,
     ...(opts.unsubscribeUrl ? ["", `Unsubscribe: ${opts.unsubscribeUrl}`] : []),
   ];
@@ -307,8 +310,8 @@ export function signupReceiptS2({
   headerUrl?: string;
 }): S2Email {
   const when = nextDraw
-    ? `${nextDraw.last ? "the last draw night, " : "a draw night. "}${nextDraw.day} at The Warehouse, doors ${nextDraw.doors}.`
-    : "a draw night. Wednesdays at The Warehouse, doors 8 PM.";
+    ? `${nextDraw.last ? "the last draw night, " : "a draw night. "}${nextDraw.day} at ${BRAND.name}, doors ${nextDraw.doors}.`
+    : `a draw night at ${BRAND.name}. Every date is on the calendar.`;
   const prizeLine: Line | null =
     prize.trim() || prizeTerms.trim()
       ? {
@@ -587,7 +590,7 @@ export function votingClosedS2({
 // ------------------------------------------------------------------ knockout nights ("challenger" internally)
 
 /** Where every Season 2 night is, in one line for a letter. */
-export const S2_VENUE_LINE = "The Warehouse at the Tavern, 2301 Blake St, Denver";
+export const S2_VENUE_LINE = BRAND.venueLine;
 
 /** The public Knockouts schedule. */
 export const S2_CHALLENGERS_URL = `${S2_SITE}/knockouts`;
@@ -741,7 +744,7 @@ export function challengerByeS2({
   headerUrl?: string;
 }): S2Email {
   const next = knockoutStartsAt
-    ? ` the Quarter Finals, ${denverLongDay(knockoutStartsAt)}, at The Warehouse at the Tavern. We'll email you the details before then.`
+    ? ` the Quarter Finals, ${denverLongDay(knockoutStartsAt)}, at ${BRAND.name}. We'll email you the details before then.`
     : " the Quarter Finals. We'll email you the date as soon as it's set.";
   return build(
     "You're straight through to the Quarter Finals",
@@ -1244,7 +1247,7 @@ export function voterReminderS2({
     },
     {
       preheader: "Today's vote is waiting.",
-      footNote: "You asked for voting reminders and OPEN DECKS & Warehouse news when you voted.",
+      footNote: `You asked for voting reminders and OPEN DECKS news from ${BRAND.name} when you voted.`,
       unsubscribeUrl,
       headerUrl,
     },

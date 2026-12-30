@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import { ordinal } from "./results-email.ts";
 import { POINTS_PER_GUEST } from "./round-scores.ts";
 
@@ -52,7 +53,7 @@ export type ChallengerResultLetter = {
   place: string;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 /**
  * The night in finishing order.

@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The results letters for a knockout night from October 14 on.
  *
@@ -43,7 +44,7 @@ export type RoundResultLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function roundResultLetters(rows: RoundResultRow[], night: RoundNight): RoundResultLetter[] {
   const nextShort = night.nextOn.replace(/^\w+, /, "");

@@ -1,23 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { S2_VOTE_URL, voterReminderS2 } from "./email-s2.ts";
+import { branded } from "./test-brand.ts";
+
+import * as __email_s2 from "./email-s2.ts";
+const { S2_VOTE_URL, voterReminderS2 } = branded(__email_s2);
 import type { Night } from "./nights.ts";
-import {
-  daySentence,
-  dueReminder,
-  planReminders,
-  REMINDER_SKIP,
-  reminderEmailFor,
-  runVoterReminders,
-  slotOn,
-  summarizeReminderLog,
-  upcomingReminders,
-  voteWindowsFrom,
-  type VoteWindow,
-  type VoterReminderDeps,
-} from "./voter-reminders.ts";
-import { parseAutoSettings } from "./voting-mail.ts";
+import type { VoteWindow, VoterReminderDeps } from "./voter-reminders.ts";
+import * as __voter_reminders from "./voter-reminders.ts";
+const { daySentence, dueReminder, planReminders, REMINDER_SKIP, reminderEmailFor, runVoterReminders, slotOn, summarizeReminderLog, upcomingReminders, voteWindowsFrom } = branded(__voter_reminders);
+import * as __voting_mail from "./voting-mail.ts";
+const { parseAutoSettings } = branded(__voting_mail);
 
 /**
  * The daily voter reminder: when it may go (Denver wall clock, DST-safe),

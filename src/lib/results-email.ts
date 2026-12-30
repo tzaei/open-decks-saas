@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The week-results emails, rendered at send time — not at schedule time.
  *
@@ -56,7 +57,7 @@ export type ResultsEmail = {
 
 const BOARD_CTA = {
   label: "See the final board",
-  url: "https://opendecks.taverndenver.com/djs",
+  url: `${BRAND.site}/djs`,
 };
 
 /**

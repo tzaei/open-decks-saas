@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import "server-only";
 
 import { recordAudit } from "./audit";
@@ -147,7 +148,7 @@ export async function deliverCampaign(input: DeliverInput): Promise<DeliverResul
       paragraphs,
       cta,
       unsubscribeUrl: audience.marketing
-        ? `https://opendecks.taverndenver.com/unsubscribe?t=${signUnsubscribe(r.email)}`
+        ? `${BRAND.site}/unsubscribe?t=${signUnsubscribe(r.email)}`
         : null,
       replyTo: input.replyTo ?? null,
     });

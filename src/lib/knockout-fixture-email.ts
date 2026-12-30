@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The fixture letter for a knockout night after October 7.
  *
@@ -46,7 +47,7 @@ export type KnockoutFixtureLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function knockoutFixtureLetters(
   rows: KnockoutFixtureRow[],
@@ -68,7 +69,7 @@ export function knockoutFixtureLetters(
         `- Be there by: ${night.arrive}`,
         `- Starts: ${night.start}`,
         `- Your set: ${night.setLength}`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
       ].join("\n"),
       `---`,
       `## ${night.setLength} on the decks`,

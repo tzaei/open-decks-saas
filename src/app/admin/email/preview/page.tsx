@@ -18,6 +18,7 @@ import { openLetter } from "@/lib/voting-open-email";
 import { finalHoursLetters } from "@/lib/final-hours-email";
 import { hatLetter } from "@/lib/last-night-email";
 import { AdminPage, Panel } from "../../Chrome";
+import { BRAND } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -80,7 +81,7 @@ const SAMPLE_BODY = `## Wednesday
 If your name is still in the hat, this is the last night it can come out. Names are only drawn from people in the room.
 
 - Doors: Wednesday, 8 PM
-- Where: The Warehouse, 2301 Blake St #200
+- Where: ${BRAND.venueLine}
 
 ---
 
@@ -95,7 +96,7 @@ The top five of each week play the first night, sixth through tenth play the sec
 
 - Voting opens: Friday, August 21, 9:00 AM
 - Voting closes: Monday, August 24, 9:00 AM
-- Where: The Warehouse, 2301 Blake St #200
+- Where: ${BRAND.venueLine}
 
 ---
 
@@ -106,7 +107,7 @@ const SAMPLE_DJ = {
   stageName: "ALTITUDE",
   slug: "altitude",
   email: "altitude@example.com",
-  photoUrl: "https://opendecks.taverndenver.com/djs/altitude/photo/press-v4@360",
+  photoUrl: `${BRAND.site}/djs/altitude/photo/press-v4@360`,
 };
 
 const SAMPLE_WEEK = {
@@ -197,7 +198,7 @@ export default async function EmailPreviewPage() {
         stageName: "MASTERMASH",
         opensAt: "2026-11-06T19:00:00Z",
         closesAt: "2026-11-09T19:00:00Z",
-        link: "https://opendecks.taverndenver.com/kit/sample",
+        link: `${BRAND.site}/kit/sample`,
         headerUrl,
       }).html,
     },
@@ -288,9 +289,9 @@ export default async function EmailPreviewPage() {
         blocks: parseBody(
           "# Voting opens Friday\n\nEvery drawn DJ needs your vote. One a day, **Friday noon to Monday noon**.",
         ),
-        cta: { label: "Vote now", url: "https://opendecks.taverndenver.com/djs" },
+        cta: { label: "Vote now", url: `${BRAND.site}/djs` },
         banner: { kicker: "Season 2", title: "Voting opens Friday" },
-        unsubscribeUrl: "https://opendecks.taverndenver.com/unsubscribe?t=sample",
+        unsubscribeUrl: `${BRAND.site}/unsubscribe?t=sample`,
         origin,
       }),
     },
@@ -301,8 +302,8 @@ export default async function EmailPreviewPage() {
         subject: "The last draw night",
         preheader: "Doors at 8. Be in the room.",
         blocks: parseBody(SAMPLE_BODY),
-        cta: { label: "See Season 2", url: "https://opendecks.taverndenver.com" },
-        unsubscribeUrl: "https://opendecks.taverndenver.com/unsubscribe?t=sample",
+        cta: { label: "See Season 2", url: BRAND.site },
+        unsubscribeUrl: `${BRAND.site}/unsubscribe?t=sample`,
         origin,
       }),
     },
@@ -316,8 +317,8 @@ export default async function EmailPreviewPage() {
         subject: "See you tonight at The Warehouse",
         preheader: "Doors at 8. Names out of the hat at 9.",
         blocks: parseBody(SAMPLE_BODY_S1),
-        cta: { label: "See the line-up", url: "https://opendecks.taverndenver.com/djs" },
-        unsubscribeUrl: "https://opendecks.taverndenver.com/unsubscribe?t=sample",
+        cta: { label: "See the line-up", url: `${BRAND.site}/djs` },
+        unsubscribeUrl: `${BRAND.site}/unsubscribe?t=sample`,
         origin,
       }),
     },
@@ -357,7 +358,7 @@ export default async function EmailPreviewPage() {
           },
         ),
         origin,
-        "https://opendecks.taverndenver.com/unsubscribe?t=sample",
+        `${BRAND.site}/unsubscribe?t=sample`,
       ),
     },
     {
@@ -369,7 +370,7 @@ export default async function EmailPreviewPage() {
         blocks: parseBody(THANKS.body),
         cta: {
           label: "See the board",
-          url: "https://opendecks.taverndenver.com/#challenger",
+          url: `${BRAND.site}/#challenger`,
         },
         banner: {
           kicker: "Challenger Week 1",

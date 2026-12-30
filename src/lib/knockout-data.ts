@@ -10,7 +10,9 @@ import {
 } from "./knockout-bracket";
 import { createSupabaseAdminClient } from "./supabase/server";
 
-const SITE = "https://opendecks.taverndenver.com";
+// Photo links saved with a full address (Tavern saved its own) are made
+// relative, so they work on any venue's site.
+const ORIGIN = /^https?:\/\/[^/]+/;
 
 /**
  * Back to a same-origin path for the web.
@@ -21,7 +23,7 @@ const SITE = "https://opendecks.taverndenver.com";
  * the bracket is fetched from production, including in development.
  */
 const webPhoto = (url: string | null) =>
-  url?.startsWith(SITE) ? url.slice(SITE.length).replace(/@\d+$/, "") : url;
+  url && ORIGIN.test(url) && url.includes("/djs/") ? url.replace(ORIGIN, "").replace(/@\d+$/, "") : url;
 
 /**
  * The knockout field, resolved from what actually happened.

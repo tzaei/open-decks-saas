@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import {
-  challengerResultLetters,
-  placeLabel,
-  rankNight,
-  type ChallengerScore,
-} from "./challenger-results-email.ts";
+import type { ChallengerScore } from "./challenger-results-email.ts";
+import * as __challenger_results_email from "./challenger-results-email.ts";
+const { challengerResultLetters, placeLabel, rankNight } = branded(__challenger_results_email);
 
 const s = (
   stageName: string,

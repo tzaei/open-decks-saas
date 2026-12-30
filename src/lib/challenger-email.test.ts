@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
 import { assignChallengerGroups, type Competitor } from "./challenger-groups.ts";
-import { challengerLetter, challengerLetters, type ChallengerContext } from "./challenger-email.ts";
+import type { ChallengerContext } from "./challenger-email.ts";
+import * as __challenger_email from "./challenger-email.ts";
+const { challengerLetter, challengerLetters } = branded(__challenger_email);
 
 const CTX: ChallengerContext = {
   night1: { startsAt: "2026-09-03T02:00:00Z", doorsAt: "2026-09-03T02:00:00Z" },

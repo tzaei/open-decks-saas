@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The Semi-Final letter, one per competitor still in.
  *
@@ -46,7 +47,7 @@ export type SemiFixtureLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function semiFixtureLetters(
   rows: SemiFixtureRow[],
@@ -70,7 +71,7 @@ export function semiFixtureLetters(
         `- First set starts: ${night.start}`,
         `- Last call: ${night.lastCall}`,
         `- Your set: 10 minutes. Make the top 12 and you play a second set.`,
-        `- Where: The Warehouse, 2301 Blake St #200`,
+        `- Where: ${BRAND.venueLine}`,
       ].join("\n"),
       `---`,
       `## Get there early`,

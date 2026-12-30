@@ -1,3 +1,5 @@
+import { BRAND } from "./brand.ts";
+
 /**
  * Handing a competitor the photographs the venue took of them.
  *
@@ -36,7 +38,7 @@ export type PhotoLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 export function photoLetter(row: PhotoDrop): PhotoLetter {
   const many = row.count > 1;
@@ -46,13 +48,13 @@ export function photoLetter(row: PhotoDrop): PhotoLetter {
     stageName: row.stageName,
     slug: row.slug,
     subject: many
-      ? `${row.stageName}, here are your photos from The Warehouse`
-      : `${row.stageName}, here is your photo from The Warehouse`,
+      ? `${row.stageName}, here are your photos from ${BRAND.name}`
+      : `${row.stageName}, here is your photo from ${BRAND.name}`,
     preheader: many
       ? `${row.count} full size files, attached, no watermark.`
       : `Full size, attached, no watermark.`,
     paragraphs: [
-      `${row.stageName}, ${many ? `**${row.count} photographs** of you are attached` : `a **photograph** of you is attached`}, shot at The Warehouse. Full size, no watermark, nothing written across ${many ? "them" : "it"}.`,
+      `${row.stageName}, ${many ? `**${row.count} photographs** of you are attached` : `a **photograph** of you is attached`}, shot at ${BRAND.name}. Full size, no watermark, nothing written across ${many ? "them" : "it"}.`,
       `## They are yours`,
       /* Said without conditions. A gift with terms attached is not a gift, and
          a competitor who has to work out whether they are allowed to use their
@@ -65,7 +67,7 @@ export function photoLetter(row: PhotoDrop): PhotoLetter {
     ],
     cta: { label: "See your page", url: `${SITE}/djs/${row.slug}` },
     banner: {
-      kicker: "The Warehouse",
+      kicker: BRAND.name,
       title: many ? "Your photos" : "Your photo",
       note: "FULL SIZE, NO WATERMARK",
     },

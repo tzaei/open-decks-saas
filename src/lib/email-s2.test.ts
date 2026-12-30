@@ -1,20 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { branded } from "./test-brand.ts";
+
 import { parseBody } from "./email-blocks.ts";
-import {
-  campaignHtmlS2,
-  campaignTextS2,
-  challengerBattleS2,
-  challengerReminderS2,
-  challengerResultS2,
-  denverShort,
-  drawnS2,
-  S2_HEADER_URL,
-  signupReceiptS2,
-  verificationS2,
-  votingWindowText,
-} from "./email-s2.ts";
+import * as __email_s2 from "./email-s2.ts";
+const { campaignHtmlS2, campaignTextS2, challengerBattleS2, challengerReminderS2, challengerResultS2, denverShort, drawnS2, S2_HEADER_URL, signupReceiptS2, verificationS2, votingWindowText } = branded(__email_s2);
 
 /**
  * The Season 2 emails, pinned: every one carries the header picture by its
@@ -53,7 +44,7 @@ const all = { signup, verify, drawn, campaign };
 for (const [name, email] of Object.entries(all)) {
   test(`${name}: header picture, alt text, footer, no Season 1 wording`, () => {
     assert.ok(email.html.includes(`src="${S2_HEADER_URL}"`));
-    assert.ok(email.html.includes('alt="OPEN DECKS Season 2"'));
+    assert.ok(email.html.includes('alt="OPEN DECKS at The Warehouse at the Tavern"'));
     assert.ok(email.html.includes("2301 Blake St"));
     for (const banned of ["$12,000", "Season 1", "challenger", "Challenger", "/api/email/art"]) {
       assert.ok(!email.html.includes(banned), `${name} html has ${banned}`);
@@ -75,7 +66,7 @@ test("stage names are escaped in the HTML and plain in the text", () => {
 test("sign-up receipt says the version, the draw rule and the prize from copy", () => {
   assert.match(signup.html, /You&#39;re in the hat|You're in the hat/);
   assert.ok(signup.html.includes("(v1.4) are on file"));
-  assert.ok(signup.text.includes("Wednesdays at The Warehouse, doors 8 PM"));
+  assert.ok(signup.text.includes("a draw night at The Warehouse at the Tavern. Every date is on the calendar."));
   assert.ok(signup.text.includes("Grand prize: 6-Month Residency, $6,000 payout at The Warehouse."));
   assert.ok(signup.html.includes("See Season 2"));
 });
@@ -89,7 +80,7 @@ test("sign-up receipt names the next draw night when there is one", () => {
     subject: "s",
     nextDraw: { day: "Wednesday, November 11", doors: "8 PM", last: false },
   });
-  assert.ok(next.text.includes("Wednesday, November 11 at The Warehouse, doors 8 PM."));
+  assert.ok(next.text.includes("Wednesday, November 11 at The Warehouse at the Tavern, doors 8 PM."));
   assert.ok(!next.text.includes("Wednesdays"));
 });
 

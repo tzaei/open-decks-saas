@@ -17,9 +17,11 @@ export type Venue = {
   template: "neon" | "retro" | "street" | "custom";
   status: "trial" | "active" | "paused" | "cancelled";
   trialEndsAt: string | null;
+  addressLine: string;
+  city: string;
 };
 
-const COLUMNS = "id, slug, name, custom_domain, timezone, template, status, trial_ends_at";
+const COLUMNS = "id, slug, name, custom_domain, timezone, template, status, trial_ends_at, address_line, city";
 
 function toVenue(r: Record<string, unknown>): Venue {
   return {
@@ -31,6 +33,8 @@ function toVenue(r: Record<string, unknown>): Venue {
     template: r.template as Venue["template"],
     status: r.status as Venue["status"],
     trialEndsAt: (r.trial_ends_at as string | null) ?? null,
+    addressLine: (r.address_line as string | null) ?? "",
+    city: (r.city as string | null) ?? "",
   };
 }
 
@@ -55,6 +59,22 @@ export async function findVenue(host: VenueHost): Promise<Venue | null> {
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const q = db.from("venues").select(COLUMNS);
   const { data, error } = await (host.kind === "venue" ? q.eq("slug", host.slug) : q.eq("custom_domain", host.host)).maybeSingle();
+  if (error) throw new Error(`venue lookup failed: ${error.message}`);
+  const venue = data ? toVenue(data) : null;
+  remembered.set(key, { venue, at: Date.now() });
+  return venue;
+}
+
+/** A venue by its id, for platform jobs working as one venue (asVenue). */
+export async function findVenueById(id: string): Promise<Venue | null> {
+  const key = `i:${id}`;
+  const hit = remembered.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.venue;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !service) throw new Error("Supabase isn't configured");
+  const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await db.from("venues").select(COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`venue lookup failed: ${error.message}`);
   const venue = data ? toVenue(data) : null;
   remembered.set(key, { venue, at: Date.now() });

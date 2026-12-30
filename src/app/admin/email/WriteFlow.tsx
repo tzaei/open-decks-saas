@@ -1,5 +1,7 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
+
 import Link from "next/link";
 import {
   startTransition,
@@ -63,7 +65,7 @@ const MAIN: { key: string; line: string }[] = [
 /** The order "More groups" lists things in. Last season's come last. */
 const SHELF_ORDER: AudienceGroup[] = ["hat", "drawn", "results", "door", "voters", "season1"];
 
-const UNSUBSCRIBE_SAMPLE = "https://opendecks.taverndenver.com/unsubscribe?t=preview";
+const UNSUBSCRIBE_SAMPLE = `${BRAND.site}/unsubscribe?t=preview`;
 
 const STEP_TITLE: Record<Step, string> = {
   1: "Who should get it?",
@@ -765,7 +767,7 @@ export function WriteFlow({
                       <input
                         value={ctaUrl}
                         onChange={(e) => setCtaUrl(e.target.value)}
-                        placeholder="https://opendecks.taverndenver.com/…"
+                        placeholder="https://…"
                         inputMode="url"
                         className={FIELD}
                       />

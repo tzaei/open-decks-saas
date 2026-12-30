@@ -38,6 +38,6 @@ export async function DoorDevicesPanel({ nowMs }: { nowMs: number }) {
       claimed: Boolean(d.claimed_at),
     }));
 
-  const host = (await headers()).get("host") ?? "opendecks.taverndenver.com";
+  const host = (await headers()).get("host") ?? "";
   return <DoorDeviceSetup rows={rows} host={host} />;
 }

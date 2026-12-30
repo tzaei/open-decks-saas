@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 /**
  * The letter to everyone still in the hat, before the final draw night.
  *
@@ -35,7 +36,7 @@ export type HatLetter = {
   photo: { url: string; alt: string } | null;
 };
 
-const SITE = "https://opendecks.taverndenver.com";
+const SITE = BRAND.site;
 
 /** "Wednesday, August 26" — venue time, always. */
 export function nightLong(iso: string): string {
@@ -95,7 +96,7 @@ export function hatLetter(row: HatRow, night: LastNight): HatLetter {
       [
         `- The night: ${when}`,
         `- Doors: ${doors}`,
-        `- Where: The Warehouse, 2301 Blake St #200, Denver`,
+        `- Where: ${BRAND.venueLine}`,
         `- To be drawn: you have to be in the room`,
       ].join("\n"),
       `---`,
