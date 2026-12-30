@@ -279,3 +279,28 @@ left join public.djs dc on dc.id = b.dj_c
 where c.confirmed_at is not null;
 
 grant select on public.public_challenger_battles to anon, authenticated;
+
+-- SaaS: ported from the Tavern site (its migration 0072). The functions above
+-- were written as security definer, which skips the venue rule (0073); here
+-- they run as the caller again, so a venue's publish touches only its own
+-- battles. supabase/test/definer_functions.test.sql fails if any function
+-- outside the short list below is ever left as security definer.
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and p.proname not in ('is_admin', 'is_superadmin', 'dj_voting_open', 'billing_locked', 'call_hourly_check')
+  loop
+    execute format('alter function %s security invoker', f);
+  end loop;
+end $$;
+
+-- The view above was rebuilt to read as its owner (security_invoker = false),
+-- which skips the venue rule, and its join matches battles to seasons by
+-- season number alone: two venues' Season 2s would mix. As the caller, each
+-- venue sees only its own seasons and battles. And browsers read nothing
+-- directly (0074), so its public grant goes.
+alter view public.public_challenger_battles set (security_invoker = true);
+revoke all on public.public_challenger_battles from anon, authenticated;

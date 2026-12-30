@@ -24,7 +24,7 @@ export async function loadPersonColors(
   const { colors, added } = assignColors(saved, who);
   if (added) {
     await Promise.resolve(
-      supabase.from("site_copy").upsert({ key: PERSON_COLORS_KEY, value: JSON.stringify(colors) }, { onConflict: "key" }),
+      supabase.from("site_copy").upsert({ key: PERSON_COLORS_KEY, value: JSON.stringify(colors) }, { onConflict: "venue_id,key" }),
     ).catch(() => null);
   }
   return colors;
