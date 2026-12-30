@@ -106,7 +106,13 @@ members (`withVenueRoles`). Inviting someone adds them to this venue only.
    code and 34 in the database; reading `venues.timezone` everywhere comes
    when a venue outside Mountain time signs up.
 6. Per-venue email sender and reply-to.
-7. Plan limits, Stripe self-serve, the week-long trial, the never-lock rule.
+7. Sign-up: **done** (`/start`). A venue owner gives the venue's name, their
+   email and a password; that makes the venue (week-long trial), their
+   account and their superadmin seat. Before the platform domain exists,
+   `/switch-venue?to=<slug>` picks which venue a browser sees on a preview
+   or localhost address (off once PLATFORM_DOMAIN is set).
+   Still to do: plan limits, Stripe self-serve, ending the trial, the
+   never-lock rule.
 8. Door-staff login (`venue_members.role = 'door'`).
 
 ## 6. Known gaps (must close before a second real venue)
@@ -126,6 +132,10 @@ members (`withVenueRoles`). Inviting someone adds them to this venue only.
   for Tavern. Self-serve billing (step 7) moves it to one platform webhook.
 - **Comments and tests mention real people's email addresses** (copied from
   the Tavern code). To be swapped for made-up ones.
+
+Every page is rendered per request (`dynamic = "force-dynamic"` on the
+root layout): a page prerendered at build time has no venue, and if it had
+one it would serve that venue's page to every venue.
 
 Each step keeps the tests passing: `npm test`, and the database tests with
 `supabase/test/run.sh` against a local Postgres.

@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { clientIp, isBlockedIp } from "@/lib/blocked";
-import { encodeVenueHost, VENUE_HEADER, venueFromHost } from "@/lib/venue-host";
+import { encodeVenueHost, isVenueSlug, SWITCH_COOKIE, VENUE_HEADER, venueFromHost } from "@/lib/venue-host";
 
 /**
  * Session refresh. (Next 16 renamed middleware to Proxy; same mechanism.)
@@ -25,10 +25,25 @@ export async function proxy(request: NextRequest) {
   // Which venue this request is for, from the address (docs/saas-architecture.md).
   // Whatever a browser sent under the same header name is replaced, so code
   // further in can trust it.
+  // Testing only, before the platform domain exists: /switch-venue?to=<slug>
+  // picks which venue this browser sees on a preview or localhost address.
+  // Once PLATFORM_DOMAIN is set, each venue has its own address and this is off.
+  if (!process.env.PLATFORM_DOMAIN && request.nextUrl.pathname === "/switch-venue") {
+    const to = request.nextUrl.searchParams.get("to") ?? "";
+    const nextPath = request.nextUrl.searchParams.get("next") ?? "/";
+    const dest = new URL(nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/", request.url);
+    const res = NextResponse.redirect(dest);
+    if (isVenueSlug(to)) res.cookies.set(SWITCH_COOKIE, to, { path: "/", sameSite: "lax", httpOnly: true, secure: request.nextUrl.protocol === "https:" });
+    else res.cookies.delete(SWITCH_COOKIE);
+    res.headers.set("cache-control", "no-store");
+    return res;
+  }
+
   const venue = encodeVenueHost(
     venueFromHost(request.headers.get("host"), {
       platformDomain: process.env.PLATFORM_DOMAIN,
       devVenue: process.env.DEV_VENUE,
+      switchedVenue: process.env.PLATFORM_DOMAIN ? null : request.cookies.get(SWITCH_COOKIE)?.value,
     }),
   );
   const next = () => {
