@@ -17,7 +17,10 @@ import {
   decideBattle,
   djPoints,
   knockoutResult,
+  KNOCKOUT_SAVES_PER_NIGHT,
   previewRows,
+  savesOf,
+  savesUsed,
   simulateBattles,
   layoutChanges,
   moveBattle,
@@ -966,8 +969,8 @@ test("profile result: two-way win and loss, with door tickets", () => {
     through: true,
     scores: ["GRVF: judges 20 + 3 door tickets (+6) = 26 points", "JDAWG: judges 22 points"],
     rows: [
-      { name: "GRVF", judges: 20, tickets: 3, door: 6, total: 26, won: true },
-      { name: "JDAWG", judges: 22, tickets: 0, door: 0, total: 22, won: false },
+      { name: "GRVF", judges: 20, tickets: 3, door: 6, total: 26, won: true, me: true, saved: false },
+      { name: "JDAWG", judges: 22, tickets: 0, door: 0, total: 22, won: false, me: false, saved: false },
     ],
   });
   assert.equal(win.line, "Beat JDAWG · through to the Quarter Finals");
@@ -1179,4 +1182,70 @@ test("publish changes: straight through, out and waiting list each get one email
 
 test("publish changes: never published and never told means nothing goes", () => {
   assert.deepEqual(battleStages({ ...me, published: null }, [], confirmed), []);
+});
+
+/* -------------------------------------------------------- judges' saves */
+
+test("saves: only a loser still in the battle counts, never the winner", () => {
+  assert.equal(KNOCKOUT_SAVES_PER_NIGHT, 3);
+  const b = { a: "s2", b: "s5", c: null, winner: "s2", saved: ["s5"] };
+  assert.deepEqual(savesOf(b), ["s5"]);
+  // The winner changed to the saved DJ: nothing to save.
+  assert.deepEqual(savesOf({ ...b, winner: "s5" }), []);
+  // No winner yet: a save can't count.
+  assert.deepEqual(savesOf({ ...b, winner: null }), []);
+  // Moved out of the battle since: drops off.
+  assert.deepEqual(savesOf({ ...b, saved: ["s9"] }), []);
+  // Three-way: both losers can be saved, once each.
+  assert.deepEqual(savesOf({ a: "s71", b: "s72", c: "s73", winner: "s73", saved: ["s71", "s72", "s71"] }), ["s71", "s72"]);
+  const night = [
+    { ...b, eventId: "w1" },
+    { a: "s71", b: "s72", c: "s73", winner: "s73", saved: ["s71"], eventId: "w1" },
+    { a: "s1", b: "s9", c: null, winner: "s1", saved: ["s9"], eventId: "w2" },
+  ];
+  assert.equal(savesUsed(night, "w1"), 2);
+  assert.equal(savesUsed(night, "w2"), 1);
+});
+
+test("saves: a saved DJ is through to the Quarter Finals with the winners", () => {
+  const r = battleWinners([
+    { a: "s2", b: "s5", winner: "s2", publishedAt: "2026-12-03T07:00:00Z", saved: ["s5"] },
+    { a: "s1", b: "s9", winner: "s1", publishedAt: null, saved: ["s9"] },
+  ]);
+  assert.deepEqual(r.through, ["s2", "s5"]);
+  assert.equal(r.waiting, 1);
+});
+
+test("saves: the bracket and profile say Saved, the battle's result stands", () => {
+  const k = buildPublicChallengers([published({ saved_ids: ["s5"], score_a: 20, score_b: 22, tickets_a: 3, tickets_b: 0 })])!;
+  const b = k.nights[0]!.battles[0]!;
+  assert.deepEqual(b.savedIds, ["s5"]);
+  assert.equal(b.winnerId, "s2");
+  const saved = challengerLine(k, "s5", dec2)!.result!;
+  assert.equal(saved.outcome, "Lost to GRVF · saved by the judges, through to the Quarter Finals");
+  assert.equal(saved.through, false);
+  assert.equal(saved.saved, true);
+  assert.equal(saved.rows[0]!.won, true);
+  assert.equal(saved.rows[1]!.me, true);
+  assert.equal(saved.rows[1]!.saved, true);
+  assert.equal(challengerLine(k, "s2", dec2)!.result!.saved, undefined);
+  // Not published: no saves show, even if a row carried them.
+  const before = buildPublicChallengers([published({ saved_ids: ["s5"], published_at: null })])!;
+  assert.deepEqual(before.nights[0]!.battles[0]!.savedIds, []);
+});
+
+test("saves: the saved letter is its own email (seq 2), so it goes even after the thank-you", () => {
+  const savedA: Assignment = { ...lost, result: { publishedAt: PUBLISHED, through: false, saved: true } };
+  const stages = battleStages(savedA, [], confirmed);
+  assert.deepEqual(stages.map((s) => [s.kind, s.seq, s.ref]), [["challenger_result", 2, "w1|s2|saved"]]);
+  const thanks = [{ kind: "challenger_result", seq: 1, status: "sent" }];
+  assert.deepEqual(
+    battleDecisions(battleStages(savedA, thanks, confirmed), thanks, Date.parse(PUBLISHED) + 3 * HOUR_MS).map((d) => [
+      d.stage.seq,
+      d.action,
+    ]),
+    [[2, "send"]],
+  );
+  const both = [...thanks, { kind: "challenger_result", seq: 2, status: "sent" }];
+  assert.deepEqual(battleDecisions(battleStages(savedA, both, confirmed), both, Date.parse(PUBLISHED) + 4 * HOUR_MS), []);
 });

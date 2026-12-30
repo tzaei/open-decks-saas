@@ -47,7 +47,7 @@ export function ScoreSheet({
           prevents costs a competitor double their door score, so it is worth
           a sentence as well. */}
       <p className="mb-3 rounded-lg border border-gold/25 bg-gold/[0.05] px-3.5 py-2.5 text-sm leading-relaxed text-bone">
-        <strong className="text-bone">Crowd</strong> is the judges&rsquo; mark
+        <strong className="text-bone">Crowd</strong>{" "}is the judges&rsquo; mark
         for working the room, scored like the other three.{" "}
         <strong className="text-gold">Guests is a head count</strong> — how many
         people came through the door for them, not the points. Each guest is

@@ -45,7 +45,7 @@ export function DoorDeviceSetup({ rows, host }: { rows: DeviceRow[]; host: strin
         </h2>
         <p className="mt-1 text-[0.9375rem] leading-snug text-bone-dim">
           Whoever is on the door can use an iPad or their own phone. It can{" "}
-          <strong className="text-bone">only count door tickets and check DJs in</strong> for tonight&apos;s Knockout
+          <strong className="text-bone">only count door tickets and check DJs in</strong>{" "}for tonight&apos;s Knockout
           night: no password, no sign-in, nothing else in the admin.
         </p>
         <p className="mt-2 text-base font-semibold text-haze">

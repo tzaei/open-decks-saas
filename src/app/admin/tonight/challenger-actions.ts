@@ -254,3 +254,57 @@ export async function unpublishChallengerNight(_prev: BattleResult, form: FormDa
       (left ? ` ${left} left as they are, because someone changed them by hand since.` : ""),
   };
 }
+
+/**
+ * A judges' save on a Knockout night: up to three DJs who lost (the owner's
+ * rule, as on the Quarter and Semi Finals). Before publish it's only noted,
+ * and publish leaves them in; after publish they're put back in straight
+ * away, the website shows "Saved", and their "you've been saved" email goes at
+ * the next hourly check. Unsave undoes it (after publish: out again). The
+ * database (migration 0072, challenger_save_dj) does it under the night's lock.
+ */
+export async function saveKnockoutDj(_prev: BattleResult, form: FormData): Promise<BattleResult> {
+  const admin = await getAdminUser();
+  if (!admin) return SIGNED_OUT;
+  const eventId = String(form.get("event_id") ?? "");
+  const djId = String(form.get("dj_id") ?? "");
+  const save = String(form.get("save") ?? "") === "yes";
+  const djName = String(form.get("dj_name") ?? "").trim() || "That DJ";
+  if (!eventId || !djId) return { ok: false, message: "Something's missing. Reload the page and try again." };
+  const { data, error } = await createSupabaseAdminClient().rpc("challenger_save_dj", {
+    p_event: eventId,
+    p_season: CURRENT_SEASON,
+    p_dj: djId,
+    p_save: save,
+  });
+  if (error) {
+    if (isMissingSchema(error)) {
+      return { ok: false, message: "Saves aren't switched on yet: the database update (migration 0072) needs applying." };
+    }
+    return rpcFail(error, save ? "save them" : "undo the save");
+  }
+  const r = (data ?? {}) as { published?: boolean; changed?: boolean; back_in?: boolean; out_again?: boolean };
+  if (r.changed) {
+    await recordAudit(
+      save ? "challenger.save" : "challenger.unsave",
+      { event_id: eventId, dj_id: djId, dj: djName, published: Boolean(r.published) },
+      admin,
+    );
+  }
+  refresh(Boolean(r.published));
+  if (!r.changed) return { ok: true, message: save ? `${djName} is already saved.` : `${djName} wasn't saved.` };
+  if (save) {
+    return {
+      ok: true,
+      message: r.published
+        ? `${djName} is saved and back in: through to the Quarter Finals. It's on the website, and they'll be emailed.`
+        : `${djName} is saved. When you publish, they go through to the Quarter Finals with the winners.`,
+    };
+  }
+  return {
+    ok: true,
+    message: r.out_again
+      ? `Save taken back. ${djName} is out again, and the website shows that.`
+      : `Save taken back. ${djName} is out when you publish.`,
+  };
+}

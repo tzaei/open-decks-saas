@@ -15,6 +15,7 @@ import { HowItWorks } from "../HowItWorks";
 import { DoorDevicesPanel } from "./DoorDevicesPanel";
 import { DoorSheet } from "./DoorSheet";
 import { KnockoutDoorSheet } from "./KnockoutDoorSheet";
+import { NightPicker } from "../tonight/NightPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Door", robots: { index: false } };
@@ -39,15 +40,20 @@ const when = (iso: string) =>
  * On a Season 2 Knockout night (a calendar night of kind "challenger" whose
  * show is tonight, Denver time, running past midnight until 4 AM), it's the
  * Knockout door sheet: every DJ battling tonight, battle by battle, and their
- * door tickets, 2 points each in their battle. `?event=<id>` opens another
- * Knockout night's sheet, to test it or fix a count the next day before
- * the results are published.
+ * door tickets, 2 points each in their battle. Any other day it opens on the
+ * next Knockout night (else the last), and "Which night?" switches to
+ * another (`?night=<id>`; `?event=` still works), to fix a count before the
+ * results are published.
  *
- * Any other day it's Season 1's draw-door sheet: guests counted at the door
+ * `?season1=1` is Season 1's draw-door sheet: guests counted at the door
  * for a DJ, each worth two votes. Archive only, and Season 1 DJs only: it used
  * to list every active DJ, which would have added votes to Season 2's board.
  */
-export default async function DoorPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
+export default async function DoorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ night?: string; event?: string; season1?: string }>;
+}) {
   if (!isSupabaseConfigured()) redirect("/admin");
   if (!(await getAdminUser())) redirect("/admin/sign-in");
 
@@ -55,12 +61,15 @@ export default async function DoorPage({ searchParams }: { searchParams: Promise
   const nowMs = await requestNow();
   const knockouts = await loadChallengerNights(CURRENT_SEASON);
   const tonight = denverNightOf(new Date(nowMs));
-  const chosen =
-    knockouts.find((n) => n.id === params.event) ??
-    knockouts.find((n) => denverNightOf(n.startsAt) === tonight) ??
-    null;
+  const chosen = params.season1
+    ? null
+    : (knockouts.find((n) => n.id === (params.night ?? params.event)) ??
+      knockouts.find((n) => denverNightOf(n.startsAt) === tonight) ??
+      knockouts.find((n) => denverNightOf(n.startsAt) > tonight) ??
+      knockouts.at(-1) ??
+      null);
   if (chosen) {
-    return <KnockoutDoor night={chosen} nights={knockouts} isTonight={denverNightOf(chosen.startsAt) === tonight} nowMs={nowMs} />;
+    return <KnockoutDoor night={chosen} nights={knockouts} tonight={tonight} nowMs={nowMs} />;
   }
   return <Season1Door knockouts={knockouts} nowMs={nowMs} />;
 }
@@ -90,14 +99,16 @@ function NightLinks({ nights, current }: { nights: ChallengerNight[]; current: s
 async function KnockoutDoor({
   night,
   nights,
-  isTonight,
+  tonight,
   nowMs,
 }: {
   night: ChallengerNight;
   nights: ChallengerNight[];
-  isTonight: boolean;
+  /** Tonight's Denver night, YYYY-MM-DD. */
+  tonight: string;
   nowMs: number;
 }) {
+  const isTonight = denverNightOf(night.startsAt) === tonight;
   const loaded = await loadDoorBattles(night.id);
   const battles: DoorBattle[] = loaded.ok ? loaded.battles : [];
   const locked = night.published;
@@ -116,6 +127,18 @@ async function KnockoutDoor({
         </Link>
       }
     >
+      {nights.length > 1 && (
+        <NightPicker
+          nights={nights.map((n) => ({
+            id: n.id,
+            label: `${day(n.startsAt)} · ${n.label}${
+              n.published ? " · published" : denverNightOf(n.startsAt) === tonight ? " · tonight" : ""
+            }`,
+          }))}
+          chosen={night.id}
+        />
+      )}
+
       <DoorDevicesPanel nowMs={nowMs} />
 
       <HowItWorks
@@ -134,8 +157,9 @@ async function KnockoutDoor({
 
       {!isTonight && (
         <p className="rounded-lg border border-gold/40 bg-gold/[0.06] px-3 py-2 text-[0.9375rem] text-gold">
-          This isn&apos;t tonight&apos;s night: it&apos;s {day(night.startsAt)}. Only change counts here to fix a
-          mistake.
+          {denverNightOf(night.startsAt) < tonight
+            ? `This was ${day(night.startsAt)}. Only change counts here to fix a mistake.`
+            : `This isn't tonight: it's ${day(night.startsAt)}. Tickets are counted on the night.`}
         </p>
       )}
       {locked && (
@@ -162,7 +186,11 @@ async function KnockoutDoor({
         <KnockoutDoorSheet eventId={night.id} battles={battles} locked={locked} />
       )}
 
-      <NightLinks nights={nights} current={night.id} />
+      <p className="text-sm text-bone-dim">
+        <Link href="/admin/door?season1=1" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          Season 1 door sheet (archive)
+        </Link>
+      </p>
     </AdminPage>
   );
 }

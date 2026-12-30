@@ -639,6 +639,8 @@ export type BattleState = {
   losersPrior?: Record<string, string> | null;
   /** The winner was the judges' pick in a tie. False flags a tie nobody picked; absent is not checked. */
   winnerPicked?: boolean;
+  /** Losers the judges saved (migration 0072): they aren't marked out, and go through. */
+  saved?: string[];
   /** Judges' totals and door tickets, when known: publish checks the winner against them again. */
   scoreA?: number | null;
   scoreB?: number | null;
@@ -772,7 +774,9 @@ export function unpublishBattleNight(battles: BattleState[], statuses: Statuses,
  * battle (one from the three-way too), and a bye row if one is left from
  * before byes were dropped. `waiting` counts battles not published yet.
  */
-export function battleWinners(battles: Pick<BattleState, "a" | "b" | "winner" | "publishedAt">[]): {
+export function battleWinners(
+  battles: (Pick<BattleState, "a" | "b" | "winner" | "publishedAt"> & Partial<Pick<BattleState, "c" | "saved">>)[],
+): {
   through: string[];
   waiting: number;
 } {
@@ -780,10 +784,36 @@ export function battleWinners(battles: Pick<BattleState, "a" | "b" | "winner" | 
   let waiting = 0;
   for (const b of battles) {
     if (b.b === null) through.push(b.a);
-    else if (b.publishedAt && b.winner) through.push(b.winner);
+    else if (b.publishedAt && b.winner) through.push(b.winner, ...savesOf(b));
     else waiting++;
   }
   return { through, waiting };
+}
+
+/* -------------------------------------------------------- judges' saves */
+
+/**
+ * The owner's rule, as for the Quarter and Semi Finals (rounds.ts MAX_SAVES):
+ * the judges can save up to three DJs who lost on each Knockout night. A saved
+ * DJ goes through to the Quarter Finals; the battle's result still stands.
+ * The database (migration 0072, challenger_save_dj) enforces it.
+ */
+export const KNOCKOUT_SAVES_PER_NIGHT = 3;
+
+/**
+ * The saves that count on one battle: still in it, and not its winner (a
+ * winner changed since, or a DJ moved out, drops off). Mirrors
+ * challenger_saves_of.
+ */
+export function savesOf(b: Partial<Pick<BattleState, "a" | "b" | "c" | "winner" | "saved">>): string[] {
+  if (!b.winner || !b.saved?.length) return [];
+  const inIt = new Set([b.a, b.b, b.c].filter(Boolean));
+  return [...new Set(b.saved)].filter((id) => id !== b.winner && inIt.has(id));
+}
+
+/** Saves used on one night. */
+export function savesUsed(battles: Pick<BattleState, "a" | "b" | "c" | "winner" | "saved" | "eventId">[], eventId: string): number {
+  return battles.filter((b) => b.eventId === eventId && b.b).reduce((n, b) => n + savesOf(b).length, 0);
 }
 
 /* -------------------------------------------------------------- emails */
@@ -810,7 +840,7 @@ export type Assignment = {
    * Once the battle's night is published: when, and whether this DJ won.
    * Absent or null while it isn't (or after it is unpublished).
    */
-  result?: { publishedAt: string; through: boolean } | null;
+  result?: { publishedAt: string; through: boolean; saved?: boolean } | null;
   /**
    * Off every battle: "out" (marked out, e.g. didn't show) or "waiting" (on
    * the waiting list for a new night). Their email says so.
@@ -919,7 +949,10 @@ export function battleStages(a: Assignment, recorded: BattleRecorded[], confirme
   if (a.result) {
     // A legacy bye has no result to tell.
     const r = a.opponentId ? resultMoment(a.result.publishedAt) : null;
-    if (r) stages.push({ kind: "challenger_result", ...r, ref: `${ref}|${a.result.through ? "through" : "out"}` });
+    // A judges' save is its own letter (seq 2): it still goes if "thank you
+    // for playing" already went before the save was made.
+    if (r && a.result.saved) stages.push({ kind: "challenger_result", ...r, seq: 2, ref: `${ref}|saved` });
+    else if (r) stages.push({ kind: "challenger_result", ...r, ref: `${ref}|${a.result.through ? "through" : "out"}` });
     return stages;
   }
   const startMs = a.startsAt ? Date.parse(a.startsAt) : Number.NaN;
@@ -1091,6 +1124,8 @@ export type PublicBattleRow = {
   tickets_a?: number | null;
   tickets_b?: number | null;
   tickets_c?: number | null;
+  /** The judges' saves (migration 0072): published battles only; absent before it. */
+  saved_ids?: string[] | null;
 };
 
 export type BattleDj = {
@@ -1117,6 +1152,8 @@ export type PublicBattle = {
   c: BattleDj | null;
   /** Only once published (a legacy bye's is its one DJ). */
   winnerId: string | null;
+  /** Losers the judges saved: through to the Quarter Finals too. Published only. */
+  savedIds?: string[];
 };
 
 export type PublicBattleNight = { id: string; label: string; startsAt: string; doorsAt: string | null; battles: PublicBattle[] };
@@ -1174,6 +1211,7 @@ export function buildPublicChallengers(rows: PublicBattleRow[]): PublicChallenge
     b: r.is_bye ? null : sideOf(r, "b"),
     c: r.is_bye ? null : sideOf(r, "c"),
     winnerId: r.is_bye ? r.a_id : r.published_at ? r.winner_id : null,
+    savedIds: !r.is_bye && r.published_at && r.winner_id ? (r.saved_ids ?? []).filter((id) => id !== r.winner_id) : [],
   });
   const byeRow = rows.find((r) => r.is_bye);
   const played = rows.filter((r) => !r.is_bye);
@@ -1233,6 +1271,8 @@ export type KnockoutResult = {
   outcome: string;
   /** They won: through to the Quarter Finals. */
   through: boolean;
+  /** They lost, and the judges saved them: through to the Quarter Finals too. */
+  saved?: boolean;
   /**
    * Every DJ in the battle, winner first: "GRVF: judges 20 + 3 door tickets (+6) =
    * 26 points", or "JDAWG: judges 22 points" with no tickets. Empty when the
@@ -1244,7 +1284,18 @@ export type KnockoutResult = {
 };
 
 /** One DJ's points in a published battle, as a table row. */
-export type ScoreRow = { name: string; judges: number; tickets: number; door: number; total: number; won: boolean };
+export type ScoreRow = {
+  name: string;
+  judges: number;
+  tickets: number;
+  door: number;
+  total: number;
+  won: boolean;
+  /** This is the DJ whose profile it is. */
+  me: boolean;
+  /** Lost, but saved by the judges. */
+  saved: boolean;
+};
 
 /**
  * The result card for one DJ in a published battle. Null before the battle's
@@ -1265,13 +1316,16 @@ export function knockoutResult(
   const others = everyone.filter((d) => d.id !== djId);
   const three = everyone.length > 2;
   const through = winner.id === djId;
-  const outcome = three
-    ? through
-      ? `Won the three-way battle against ${andList(others.map((o) => o.name))}`
-      : `Lost the three-way battle to ${winner.name}`
-    : through
-      ? `Beat ${others[0]!.name} · through to the Quarter Finals`
-      : `Out in the Knockouts · lost to ${winner.name}`;
+  const saved = !through && (b.savedIds ?? []).includes(djId);
+  const outcome = saved
+    ? `Lost to ${winner.name} · saved by the judges, through to the Quarter Finals`
+    : three
+      ? through
+        ? `Won the three-way battle against ${andList(others.map((o) => o.name))}`
+        : `Lost the three-way battle to ${winner.name}`
+      : through
+        ? `Beat ${others[0]!.name} · through to the Quarter Finals`
+        : `Out in the Knockouts · lost to ${winner.name}`;
   // Winner first, then the rest in seed order.
   const order = [winner, ...everyone.filter((d) => d.id !== winner.id).sort((x, y) => x.seed - y.seed)];
   const scores = order.every((d) => d.judges !== null && d.judges !== undefined)
@@ -1285,13 +1339,23 @@ export function knockoutResult(
   const rows: ScoreRow[] = scores.length
     ? order.map((d) => {
         const tickets = Math.max(0, d.tickets ?? 0);
-        return { name: d.name, judges: d.judges!, tickets, door: doorPoints(tickets), total: djPoints(d)!, won: d.id === winner.id };
+        return {
+          name: d.name,
+          judges: d.judges!,
+          tickets,
+          door: doorPoints(tickets),
+          total: djPoints(d)!,
+          won: d.id === winner.id,
+          me: d.id === djId,
+          saved: d.id !== winner.id && (b.savedIds ?? []).includes(d.id),
+        };
       })
     : [];
   return {
     header: night ? `${night.label} · ${dateOf(night.startsAt)}` : "Knockouts",
     outcome,
     through,
+    ...(saved ? { saved } : {}),
     scores,
     rows,
   };
@@ -1361,6 +1425,8 @@ export type PreviewBattle = {
   ticketsA?: number;
   ticketsB?: number;
   ticketsC?: number;
+  /** The judges' saves; shown once published, as the public view does. */
+  saved?: string[];
 };
 
 /**
@@ -1452,6 +1518,7 @@ export function previewRows(
       tickets_a: pub ? (b.ticketsA ?? 0) : null,
       tickets_b: pub ? (b.ticketsB ?? 0) : null,
       tickets_c: pub && b.c ? (b.ticketsC ?? 0) : null,
+      saved_ids: pub && b.winnerId ? savesOf({ a: b.a.id, b: b.b?.id ?? null, c: b.c?.id ?? null, winner: b.winnerId, saved: b.saved }) : [],
     };
   });
 }

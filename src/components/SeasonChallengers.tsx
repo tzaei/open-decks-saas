@@ -218,16 +218,17 @@ function NightBattles({ battles }: { battles: PublicBattle[] }) {
   );
 }
 
-type FighterState = "open" | "won" | "lost";
+type FighterState = "open" | "won" | "saved" | "lost";
 
 /**
  * A battle as a face-off: the DJs side by side, photo, name and seed, a VS
  * badge between them. Once published, the winner glows with their points and
- * "Through"; the rest dim. Two DJs, or three for the three-way.
+ * "Through"; a DJ the judges saved shows "Saved · through"; the rest dim. Two DJs, or three for the three-way.
  */
 function BattleCard({ b }: { b: PublicBattle }) {
   const decided = Boolean(b.winnerId);
-  const state = (dj: BattleDj): FighterState => (!decided ? "open" : b.winnerId === dj.id ? "won" : "lost");
+  const state = (dj: BattleDj): FighterState =>
+    !decided ? "open" : b.winnerId === dj.id ? "won" : (b.savedIds ?? []).includes(dj.id) ? "saved" : "lost";
   const djs = [b.a, b.b, b.c].filter((d): d is BattleDj => Boolean(d));
   const three = djs.length === 3;
   const label = three ? "Three-way battle · one goes through" : null;
@@ -325,6 +326,11 @@ function Fighter({ dj, state }: { dj: BattleDj; state: FighterState }) {
       {state === "won" && (
         <span className="rounded-full bg-haze/20 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.16em] text-haze">
           Through
+        </span>
+      )}
+      {state === "saved" && (
+        <span className="rounded-full border border-haze/50 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.16em] text-haze">
+          Saved · through
         </span>
       )}
     </Link>

@@ -14,6 +14,7 @@ import { MAIN_ADMIN_KEY, TODO_REMINDER_KEY } from "@/lib/admin-reminder";
 import { isPlatformOwner } from "@/lib/membership";
 import { twoStepOn } from "@/lib/two-step";
 import { withVenueRoles } from "@/lib/venue-staff";
+import { isHelper } from "@/lib/staff-display";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings", robots: { index: false } };
@@ -77,7 +78,7 @@ export default async function SettingsPage() {
           <ul className="mb-4 divide-y divide-bone/10 rounded-lg border border-bone/10">
             {staff.map((u) => (
               <li key={u.email} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0 break-all text-sm text-bone">{u.email}</span>
+                <span className="min-w-0 break-all text-sm text-bone">{isHelper(u.email) ? "Assistant" : u.email}</span>
                 <span className="text-sm text-bone-dim">
                   {u.team ? "Open Decks team" : u.role === "superadmin" ? "Owner" : "Staff"}
                   {u.lastIn

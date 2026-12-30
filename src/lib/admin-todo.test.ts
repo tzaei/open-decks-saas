@@ -97,3 +97,26 @@ test("the Knockouts alert: lock, then confirm, then gone; never while Open Decks
   assert.equal(buildTodos({ ...at, isSuper: false }).find((t) => t.key === "knockouts"), undefined);
   assert.equal(buildTodos({ ...at, votingWindowOpen: true }).find((t) => t.key === "knockouts"), undefined);
 });
+
+test("a Knockout night that's over with no results published is urgent, until they're published", () => {
+  // Thu Dec 10 2026, 7 AM Denver: Knockout Night 2 was last night (Wed Dec 9, 8 PM).
+  const THU = Date.parse("2026-12-10T14:00:00Z");
+  const night2 = { id: "n2", label: "Knockout Night 2", starts_at: "2026-12-10T03:00:00Z", status: "scheduled" };
+  const at = { ...base, nowMs: THU, votingWindowOpen: false };
+  const todo = buildTodos({ ...at, unpublishedKnockouts: [night2] }).find((t) => t.key === "results-n2");
+  assert.ok(todo && todo.urgent);
+  assert.match(todo.title, /Publish the results for Knockout Night 2 \(Wednesday, Dec 9\)/);
+  assert.equal(todo.href, "/admin/tonight?night=n2");
+  // Published (not passed in any more): gone.
+  assert.equal(buildTodos({ ...at, unpublishedKnockouts: [] }).find((t) => t.key.startsWith("results-")), undefined);
+  // On the night itself, "Tonight is…" covers it.
+  const WED = Date.parse("2026-12-10T04:00:00Z");
+  assert.equal(buildTodos({ ...at, nowMs: WED, unpublishedKnockouts: [night2] }).find((t) => t.key.startsWith("results-")), undefined);
+  // A night still to come, or cancelled: nothing.
+  const night3 = { id: "n3", label: "Knockout Night 3", starts_at: "2026-12-17T03:00:00Z", status: "scheduled" };
+  assert.equal(buildTodos({ ...at, unpublishedKnockouts: [night3] }).find((t) => t.key.startsWith("results-")), undefined);
+  assert.equal(
+    buildTodos({ ...at, unpublishedKnockouts: [{ ...night2, status: "cancelled" }] }).find((t) => t.key.startsWith("results-")),
+    undefined,
+  );
+});

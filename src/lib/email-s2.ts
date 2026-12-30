@@ -690,6 +690,12 @@ function battleLines(l: BattleLetter): Line[] {
 }
 
 /**
+ * Season 2's Knockout schedule was declared final on Dec 9, 2026: a change
+ * email for a battle up to the last Knockout night (Wed Dec 16) says so.
+ */
+const FINAL_SCHEDULE_THROUGH = Date.parse("2026-12-17T07:00:00Z");
+
+/**
  * "Your Knockout battle": sent to each DJ in a battle once the schedule is
  * confirmed. With `moved`, the corrected version after their night or
  * opponent changed, which says plainly that it replaces the first.
@@ -711,6 +717,16 @@ export function challengerBattleS2(l: BattleLetter & { moved?: boolean }): S2Ema
                   " Your Knockout battle has changed, and the details below are the ones that count.",
                 ],
               },
+              ...(Date.parse(l.startsAt) < FINAL_SCHEDULE_THROUGH
+                ? [
+                    {
+                      runs: [
+                        { lead: "This is the final schedule." } as Run,
+                        " There will be no more changes to the Knockout battles this week or next.",
+                      ],
+                    },
+                  ]
+                : []),
             ]
           : []),
         ...battleLines(l),
@@ -883,7 +899,9 @@ export type ResultLetter = {
   scores: string[];
   /** The same as table rows, winner first. Empty when no totals were entered. */
   rows?: ScoreTableRow[];
-  /** The Quarter Finals night, when it's on the calendar. Winners only. */
+  /** They lost, and the judges saved them: through to the Quarter Finals too. */
+  saved?: boolean;
+  /** The Quarter Finals night, when it's on the calendar. Winners and saves only. */
   quarterFinal?: { startsAt: string; doorsAt: string | null } | null;
   headerUrl?: string;
 };
@@ -1008,6 +1026,45 @@ export function challengerResultS2(l: ResultLetter): S2Email {
         button: { label: "See the Knockouts", url: S2_CHALLENGERS_URL },
       },
       { preheader: "Congratulations. Attending the Quarter Finals is mandatory.", headerUrl: l.headerUrl },
+    );
+  }
+  if (l.saved) {
+    const qf = l.quarterFinal;
+    return build(
+      `You've been saved, ${l.stageName}`,
+      {
+        label: "Knockouts: saved by the judges",
+        headline: "The judges saved you",
+        lines: [
+          {
+            runs: [
+              three
+                ? `${l.winnerName} won your three-way battle on ${day}, but the judges have `
+                : `${l.winnerName} won your Knockout battle on ${day}, but the judges have `,
+              { strong: "saved" },
+              " you. You're through to the ",
+              { strong: "Quarter Finals" },
+              ".",
+            ],
+          },
+          { runs: [`The battle's result stands: ${l.winnerName} won it. You're going through alongside.`] },
+          ...scoreBlocks(l.scores, l.rows),
+          s2Mandatory(
+            "Attending is mandatory",
+            qf
+              ? `You must be at the Quarter Finals on ${denverLongDay(qf.startsAt)} at ${S2_VENUE_LINE}, by ${denverTime(qf.doorsAt ?? qf.startsAt)}. If you're not there, you're out of the competition.`
+              : "You must be at the Quarter Finals. The date is on its way. If you're not there, you're out of the competition.",
+          ),
+          {
+            runs: [
+              { lead: "Keep an eye on your email and the website." },
+              " The details are coming: how many go through, who's judging and the timings.",
+            ],
+          },
+        ],
+        button: { label: "See the Knockouts", url: S2_CHALLENGERS_URL },
+      },
+      { preheader: "A second chance. Attending the Quarter Finals is mandatory.", headerUrl: l.headerUrl },
     );
   }
   return build(

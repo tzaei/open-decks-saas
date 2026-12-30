@@ -19,7 +19,6 @@ import {
   type ChangeResult,
 } from "./knockout-changes-actions";
 import {
-  afterDrop,
   afterMoveBattle,
   afterMoveDj,
   afterReschedule,
@@ -126,7 +125,7 @@ export function KnockoutChanges({
           off: ticketsIn ? "Door tickets are in for their battle tonight." : undefined,
         },
         { k: "hold", title: "Can't make it, no date yet", text: "They go on the waiting list until you know when they can play." },
-        { k: "noshow", title: "Didn't show up / dropped out", text: "They're out. Their opponent goes through, or a walk-in DJ takes their spot." },
+        { k: "noshow", title: "Didn't show up / dropped out", text: "Usually leave the battle as it is and score them 0. Or a walk-in DJ takes their spot." },
         ...(battle && battle.djs.length === 3
           ? [
               {
@@ -894,7 +893,7 @@ function OrderTool({ battles, nights }: ToolProps) {
 /**
  * A DJ who can't make their night plays another night instead: they join a
  * battle there (a three-way). If they leave a head-to-head, their opponent
- * gets someone from a three-way in their place, or goes straight through.
+ * gets someone from a three-way in their place. Nobody goes straight through.
  */
 function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
   const [djPicked, setDjPicked] = useState("");
@@ -904,7 +903,7 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
   };
   const [night, setNight] = useState("");
   const [to, setTo] = useState("");
-  const [opp, setOpp] = useState<"" | "fill" | "through">("");
+  const [opp, setOpp] = useState<"" | "fill">("");
   const [fill, setFill] = useState("");
   const [result, save, pending] = useActionState<ChangeResult, FormData>(rescheduleDj, null);
 
@@ -920,7 +919,7 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
     .filter((b) => b.djs.length === 3 && b.id !== from?.id && b.id !== to)
     .flatMap((b) => b.djs.map((d) => ({ ...d, battle: b })));
   const filler = fillers.find((d) => d.id === fill);
-  const oppReady = !headToHead || opp === "through" || (opp === "fill" && Boolean(filler));
+  const oppReady = !headToHead || (opp === "fill" && Boolean(filler));
   const ready = Boolean(me && target && oppReady);
   const warnings = ready ? seedingWarnings(all, afterReschedule(all, dj, to, opp === "fill" ? fill : null), [from!.id, to, ...(filler ? [filler.battle.id] : [])], nights) : [];
 
@@ -934,11 +933,7 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
     ? [
         `${me!.name} plays ${toNight?.label} (${toNight?.day}) in a three-way with ${list(target!.djs.map((d) => d.name))}.`,
         ...(opponent
-          ? [
-              opp === "fill"
-                ? `${filler!.name} takes their place against ${opponent.name} on ${fromNight?.label} (${fromNight?.day}).`
-                : `${opponent.name} goes straight through to the Quarter Finals, with no battle.`,
-            ]
+          ? [`${filler!.name} takes their place against ${opponent.name} on ${fromNight?.label} (${fromNight?.day}).`]
           : [`${list(others.map((o) => o.name))} play head to head on ${fromNight?.label}.`]),
       ]
     : [];
@@ -960,7 +955,6 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
       <input type="hidden" name="dj_id" value={dj} />
       <input type="hidden" name="battle_id" value={to} />
       <input type="hidden" name="fill_dj" value={opp === "fill" ? fill : ""} />
-      <input type="hidden" name="walkover" value={opp === "through" ? "yes" : ""} />
 
       <DjSelect
         hidden={Boolean(fixedDj)}
@@ -1022,7 +1016,12 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
             <input type="radio" name="opp_choice" disabled={!fillers.length} checked={opp === "fill"} onChange={() => setOpp("fill")} className="mt-1" />
             <span className="text-[0.9375rem] text-bone">
               Someone from a three-way takes their place
-              {!fillers.length && <span className="block text-sm text-bone-dim">There isn&apos;t a three-way to take someone from.</span>}
+              {!fillers.length && (
+                <span className="block text-sm text-bone-dim">
+                  There isn&apos;t a three-way to take someone from. Use &ldquo;Can&apos;t make it, no date yet&rdquo; instead, so they
+                  both go on the waiting list.
+                </span>
+              )}
             </span>
           </label>
           {opp === "fill" && (
@@ -1035,10 +1034,6 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
               ))}
             </select>
           )}
-          <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 ${opp === "through" ? "border-haze bg-haze/[0.08]" : "border-bone/20"}`}>
-            <input type="radio" name="opp_choice" checked={opp === "through"} onChange={() => setOpp("through")} className="mt-1" />
-            <span className="text-[0.9375rem] text-bone">{opponent.name} goes straight through to the Quarter Finals (no battle)</span>
-          </label>
         </fieldset>
       )}
 
@@ -1061,17 +1056,18 @@ function RescheduleTool({ battles, all, nights, confirmed, fixedDj }: ToolProps)
 }
 
 /**
- * On the night: a DJ didn't show up. They're out; their opponent goes
- * straight through, or battles in another battle tonight (a three-way).
+ * On the night: a DJ didn't show up. Usually nothing changes: their battle
+ * stays as it is, the DJ who played is scored and the no-show gets 0. This is
+ * only for a walk-in taking their spot, or two no-shows' opponents battling
+ * each other. Nobody goes straight through, and nobody leaves the brackets.
  */
-function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
+function NoShowTool({ battles, nights, confirmed, fixedDj }: ToolProps) {
   const [djPicked, setDjPicked] = useState("");
   const dj = fixedDj ?? djPicked;
   const setDj = (v: string) => {
     if (!fixedDj) setDjPicked(v);
   };
-  const [mode, setMode] = useState<"" | "through" | "join" | "two" | "walkin" | "pair">("");
-  const [to, setTo] = useState("");
+  const [mode, setMode] = useState<"" | "walkin" | "pair">("");
   const [pairOut, setPairOut] = useState("");
   const [walkName, setWalkName] = useState("");
   const [nsResult, save, nsPending] = useActionState<ChangeResult, FormData>(noShow, null);
@@ -1087,43 +1083,23 @@ function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
   const three = Boolean(from && from.djs.length === 3);
   const opponent = !three ? rest[0] : null;
   const night = from ? nights.find((n) => n.id === from.eventId) : null;
-  const target = battles.find((b) => b.id === to);
   // "Pair up": the other no-show, from another head-to-head; their opponent battles ours.
   const pairBattle = battles.find((b) => b.id !== from?.id && b.djs.length === 2 && b.djs.some((d) => d.id === pairOut));
   const pairGone = pairBattle?.djs.find((d) => d.id === pairOut);
   const pairKeep = pairBattle?.djs.find((d) => d.id !== pairOut);
   const pair = mode === "pair";
-  const ready = Boolean(
-    me &&
-      (walkIn
-        ? walkLabel.length > 0
-        : three
-          ? mode === "two"
-          : mode === "through" || (mode === "join" && target) || (pair && pairKeep)),
-  );
-  const after = !ready || walkIn || pair
-    ? all
-    : three || mode === "through"
-      ? afterDrop(all, dj)
-      : afterMoveDj(afterDrop(all, dj), opponent!.id, to);
-  const warnings = ready && !walkIn && !pair ? seedingWarnings(all, after, [from!.id, ...(target ? [target.id] : [])], nights) : [];
+  const ready = Boolean(me && (walkIn ? walkLabel.length > 0 : !three && pair && pairKeep));
   const line = !ready
     ? ""
     : walkIn
       ? `${me!.name} is out. ${walkLabel} (walk-in) takes their place against ${list(rest.map((r) => r.name))}, and is checked in.`
-      : pair
-      ? `${me!.name} and ${pairGone!.name} are out (neither showed). ${opponent!.name} battles ${pairKeep!.name} instead.`
-      : three
-      ? `${me!.name} is out. ${list(rest.map((r) => r.name))} play head to head.`
-      : mode === "through"
-        ? `${me!.name} is out. ${opponent!.name} goes straight through to the Quarter Finals.`
-        : `${me!.name} is out. ${opponent!.name} joins ${target!.djs.map((d) => d.name).join(" vs ")}: a three-way.`;
+      : `${me!.name} and ${pairGone!.name} are out (neither showed). ${opponent!.name} battles ${pairKeep!.name} instead.`;
 
   return (
     <form
       action={(fd) => {
         if (!ready) return;
-        if (!window.confirm(`${line}${warnText(warnings)}${confirmed ? "\n\nNobody is emailed until you tap Publish changes." : ""}\n\nSave this?`)) return;
+        if (!window.confirm(`${line}${confirmed ? "\n\nNobody is emailed until you tap Publish changes." : ""}\n\nSave this?`)) return;
         if (walkIn) {
           setLast("wi");
           saveWalkIn(fd);
@@ -1133,19 +1109,21 @@ function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
         }
         setDj("");
         setMode("");
-        setTo("");
         setPairOut("");
         setWalkName("");
       }}
       className="flex flex-col gap-3"
     >
+      <p className="rounded-lg border border-acid/40 bg-acid/[0.06] px-3 py-2.5 text-[0.9375rem] leading-snug text-bone">
+        <strong>Usually you don&apos;t need this.</strong>{" "}
+        Leave the battle as it is: score the DJ who played and type 0 for
+        the one who didn&apos;t show. They&apos;re out when the night is published.
+      </p>
       <p className="text-sm leading-snug text-bone-dim">
-        For tonight, when a DJ isn&apos;t here to play. They&apos;re out of the competition. (If they can play another night
-        instead, use Reschedule.)
+        Only use this if a walk-in DJ takes their spot, or two DJs whose opponents didn&apos;t show battle each other instead.
       </p>
       <input type="hidden" name="dj_id" value={dj} />
       <input type="hidden" name="mode" value={mode} />
-      <input type="hidden" name="battle_id" value={to} />
       <input type="hidden" name="walk_in_name" value={walkIn ? walkLabel : ""} />
       <input type="hidden" name="other_out" value={pair ? pairOut : ""} />
       <DjSelect
@@ -1156,7 +1134,6 @@ function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
         onChange={(v) => {
           setDj(v);
           setMode("");
-          setTo("");
         }}
         label="Who didn't show up?"
       />
@@ -1179,12 +1156,6 @@ function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
               aria-label="Walk-in DJ's name"
               className="min-h-12 rounded-xl border border-haze bg-basement px-3 text-base text-bone outline-none"
             />
-          )}
-          {three && (
-            <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 ${mode === "two" ? "border-haze bg-haze/[0.08]" : "border-bone/20"}`}>
-              <input type="radio" name="ns_mode" checked={mode === "two"} onChange={() => setMode("two")} className="mt-1" />
-              <span className="text-[0.9375rem] text-bone">{list(rest.map((r) => r.name))} play head to head</span>
-            </label>
           )}
         </fieldset>
       )}
@@ -1223,38 +1194,11 @@ function NoShowTool({ battles, all, nights, confirmed, fixedDj }: ToolProps) {
                 })}
             </select>
           )}
-          <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 ${mode === "through" ? "border-haze bg-haze/[0.08]" : "border-bone/20"}`}>
-            <input type="radio" name="ns_mode" checked={mode === "through"} onChange={() => setMode("through")} className="mt-1" />
-            <span className="text-[0.9375rem] text-bone">{opponent.name} goes straight through to the Quarter Finals</span>
-          </label>
-          <label className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 ${mode === "join" ? "border-haze bg-haze/[0.08]" : "border-bone/20"}`}>
-            <input type="radio" name="ns_mode" checked={mode === "join"} onChange={() => setMode("join")} className="mt-1" />
-            <span className="text-[0.9375rem] text-bone">{opponent.name} still battles: they join another battle (a three-way)</span>
-          </label>
-          {mode === "join" && (
-            <select value={to} onChange={(e) => setTo(e.target.value)} className={SELECT}>
-              <option value="">Pick the battle they join…</option>
-              {nights.map((n) => {
-                const here = battles.filter((b) => b.eventId === n.id && b.id !== from?.id && b.djs.length === 2);
-                if (!here.length) return null;
-                return (
-                  <optgroup key={n.id} label={`${n.label} · ${n.day}${n.id === night?.id ? " (same night)" : ""}`}>
-                    {here.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.djs.map((d) => `${d.name} (#${d.seed})`).join(" vs ")}
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
-          )}
         </fieldset>
       )}
       {ready && (
         <p className="rounded-lg border border-haze/40 bg-haze/[0.06] px-3 py-2.5 text-[0.9375rem] leading-relaxed text-bone">{line}</p>
       )}
-      <SeedingWarning warnings={warnings} />
       <button type="submit" disabled={!ready || pending} className={`${BTN_PRIMARY} !min-h-12 w-full !text-base disabled:opacity-40`}>
         {pending ? "Saving…" : "Save"}
       </button>
@@ -1271,7 +1215,7 @@ function HoldTool({ battles, nights, confirmed, fixedDj }: ToolProps) {
   const setDj = (v: string) => {
     if (!fixedDj) setDjPicked(v);
   };
-  const [opp, setOpp] = useState<"" | "fill" | "through" | "hold">("");
+  const [opp, setOpp] = useState<"" | "fill" | "hold">("");
   const [fill, setFill] = useState("");
   const [note, setNote] = useState("");
   const [result, save, pending] = useActionState<ChangeResult, FormData>(holdDj, null);
@@ -1281,7 +1225,7 @@ function HoldTool({ battles, nights, confirmed, fixedDj }: ToolProps) {
   const opponent = from && from.djs.length === 2 ? rest[0]! : null;
   const fillers = battles.filter((b) => b.djs.length === 3 && b.id !== from?.id).flatMap((b) => b.djs.map((d) => ({ ...d, battle: b })));
   const filler = fillers.find((d) => d.id === fill);
-  const ready = Boolean(me && (!opponent || opp === "through" || opp === "hold" || (opp === "fill" && filler)));
+  const ready = Boolean(me && (!opponent || opp === "hold" || (opp === "fill" && filler)));
   const line = !ready
     ? ""
     : `${me!.name} goes on the waiting list. ${
@@ -1289,9 +1233,7 @@ function HoldTool({ battles, nights, confirmed, fixedDj }: ToolProps) {
           ? `${list(rest.map((r) => r.name))} play head to head.`
           : opp === "fill"
             ? `${filler!.name} takes their place against ${opponent.name}.`
-            : opp === "through"
-              ? `${opponent.name} goes straight through for now (you can still give them a battle later).`
-              : `${opponent.name} goes on the waiting list too, and their battle is taken off the night.`
+            : `${opponent.name} goes on the waiting list too, and their battle is taken off the night.`
       }`;
 
   return (
@@ -1327,7 +1269,6 @@ function HoldTool({ battles, nights, confirmed, fixedDj }: ToolProps) {
           {(
             [
               ["fill", "Someone from a three-way takes their place", fillers.length === 0],
-              ["through", `${opponent.name} goes straight through for now`, false],
               ["hold", `${opponent.name} goes on the waiting list too`, false],
             ] as const
           ).map(([k, label, off]) => (

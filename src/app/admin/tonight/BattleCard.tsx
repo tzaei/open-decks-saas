@@ -301,7 +301,7 @@ export function BattleCard({
 
   if (folded) {
     return (
-      <li className="rounded-xl border border-bone/12 bg-basement/40">
+      <li className="rounded-2xl border border-bone/25 bg-bone/[0.03]">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -330,14 +330,27 @@ export function BattleCard({
   }
 
   return (
-    <li className="rounded-xl border border-bone/12 bg-basement/40 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-bone">
+    <li className="rounded-2xl border border-bone/25 bg-bone/[0.03] p-3 shadow-[0_4px_16px_rgba(0,0,0,0.35)] md:p-4">
+      {/* Each battle's own header band, so one battle never runs into the next. */}
+      <div className="-mx-3 -mt-3 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-bone/15 bg-bone/[0.05] px-3 py-2.5 md:-mx-4 md:-mt-4 md:px-4">
+        <h3 className="text-lg font-bold text-bone">
           Battle {n}
           {three && <span className="font-normal text-bone-dim"> · three-way</span>}
         </h3>
         <span className="flex items-center gap-2">
           {statusPill}
+          {/* Laptop or iPad: Save scores up here, on the right. A phone has it under the DJs. */}
+          {!published && (
+            <button
+              type="button"
+              onClick={save}
+              disabled={pending}
+              title="Saved privately: nothing is public until you publish the night."
+              className={`${dirty || !savedIn ? BTN_PRIMARY : BTN_PLAIN} !min-h-10 max-md:!hidden`}
+            >
+              {pending ? "Saving…" : "Save scores"}
+            </button>
+          )}
           {settled && !dirty && !pending && (
             <button type="button" onClick={() => setOpen(false)} className={`${BTN_QUIET} !min-h-9 text-sm`}>
               Fold up
@@ -499,7 +512,7 @@ export function BattleCard({
             type="button"
             onClick={save}
             disabled={pending}
-            className={`${dirty || !savedIn ? BTN_PRIMARY : BTN_PLAIN} !min-h-12 w-full !text-base md:!min-h-11 md:w-auto md:self-end md:!text-[0.9375rem]`}
+            className={`${dirty || !savedIn ? BTN_PRIMARY : BTN_PLAIN} !min-h-12 w-full !text-base md:!hidden`}
           >
             {pending ? "Saving…" : published ? "Save scores" : "Save scores (private, not published)"}
           </button>

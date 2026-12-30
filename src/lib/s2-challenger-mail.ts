@@ -44,6 +44,7 @@ import {
   battleStages,
   assignmentRef,
   knockoutResult,
+  savesOf,
   type Assignment,
   type BattleDj,
   type BattleRecorded,
@@ -91,7 +92,14 @@ export type BattleEmailInput = {
 };
 
 /** One DJ's published battle result, as the result email needs it. */
-export type BattleResult = { through: boolean; winnerName: string; scores: string[]; rows?: ScoreRow[] };
+export type BattleResult = {
+  through: boolean;
+  /** They lost and the judges saved them: through to the Quarter Finals too. */
+  saved?: boolean;
+  winnerName: string;
+  scores: string[];
+  rows?: ScoreRow[];
+};
 
 /** One DJ in a battle row, with their judges' total and door tickets. */
 export type ResultSide = { id: string; name: string; seed: number; judges: number | null; tickets: number | null };
@@ -102,7 +110,12 @@ export type ResultSide = { id: string; name: string; seed: number; judges: numbe
  * everyone's points when the judges' totals were entered. Null when there is
  * no winner (not published) or they aren't in it.
  */
-export function battleResultFor(sides: ResultSide[], winnerId: string | null, djId: string): BattleResult | null {
+export function battleResultFor(
+  sides: ResultSide[],
+  winnerId: string | null,
+  djId: string,
+  savedIds: string[] = [],
+): BattleResult | null {
   if (!winnerId || sides.length < 2) return null;
   const dj = (s: ResultSide): BattleDj => ({
     id: s.id,
@@ -116,9 +129,16 @@ export function battleResultFor(sides: ResultSide[], winnerId: string | null, dj
     tickets: s.tickets,
   });
   const [a, b, c] = sides;
-  const r = knockoutResult({ id: "", position: 0, a: dj(a!), b: dj(b!), c: c ? dj(c) : null, winnerId }, null, djId, () => "");
+  const r = knockoutResult(
+    { id: "", position: 0, a: dj(a!), b: dj(b!), c: c ? dj(c) : null, winnerId, savedIds },
+    null,
+    djId,
+    () => "",
+  );
   const winner = sides.find((s) => s.id === winnerId);
-  return r && winner ? { through: r.through, winnerName: winner.name, scores: r.scores, rows: r.rows } : null;
+  return r && winner
+    ? { through: r.through, ...(r.saved ? { saved: true } : {}), winnerName: winner.name, scores: r.scores, rows: r.rows }
+    : null;
 }
 
 /** The email for one stage. Pure: the send, the test send and the preview all use it. */
@@ -130,12 +150,13 @@ export function battleEmailFor(stage: Pick<BattleStage, "kind">, input: BattleEm
     return challengerResultS2({
       stageName,
       through: input.result.through,
+      saved: input.result.saved === true,
       opponents: [opponent.name, ...(secondOpponent ? [secondOpponent.name] : [])],
       winnerName: input.result.winnerName,
       startsAt,
       scores: input.result.scores,
       rows: input.result.rows ?? [],
-      quarterFinal: input.result.through ? (input.quarterFinal ?? null) : null,
+      quarterFinal: input.result.through || input.result.saved ? (input.quarterFinal ?? null) : null,
       headerUrl,
     });
   }
@@ -207,10 +228,15 @@ async function loadEntries(supabase: Supabase): Promise<{ confirmedAtMs: number;
   // Newest columns first: before migration 0053 (door tickets) or 0052 (the
   // three-way) a column is missing, so read what there is.
   const columns = "id, event_id, seed_a, dj_a, seed_b, dj_b, published_at, winner, score_a, score_b";
-  const sets = [`${columns}, seed_c, dj_c, score_c, tickets_a, tickets_b, tickets_c`, `${columns}, seed_c, dj_c, score_c`, columns];
+  const sets = [
+    `${columns}, seed_c, dj_c, score_c, tickets_a, tickets_b, tickets_c, saved`,
+    `${columns}, seed_c, dj_c, score_c, tickets_a, tickets_b, tickets_c`,
+    `${columns}, seed_c, dj_c, score_c`,
+    columns,
+  ];
   let read = await supabase.from("challenger_battles").select(sets[0]!).eq("season", season);
   for (const cols of sets.slice(1)) {
-    if (!read.error || !/seed_c|dj_c|score_c|tickets_|42703/.test(`${read.error.code} ${read.error.message}`)) break;
+    if (!read.error || !/seed_c|dj_c|score_c|tickets_|saved|42703/.test(`${read.error.code} ${read.error.message}`)) break;
     read = (await supabase.from("challenger_battles").select(cols).eq("season", season)) as typeof read;
   }
   if (read.error) throw new Error(read.error.message);
@@ -295,9 +321,16 @@ async function loadEntries(supabase: Supabase): Promise<{ confirmedAtMs: number;
       if (!dj || dj.season !== season) continue;
       // Publishing marks the losers out, so they still get their result.
       if (dj.status !== "active" && !(published && dj.status === "eliminated")) continue;
-      const result = published ? battleResultFor(sides, b.winner as string, me) : null;
-      // No result to tell, or a winner who is out since: nothing true to say.
-      if (published && (!result || (result.through && dj.status !== "active"))) continue;
+      const savedIds = savesOf({
+        a: b.dj_a as string,
+        b: (b.dj_b as string | null) ?? null,
+        c: (b.dj_c as string | null) ?? null,
+        winner: (b.winner as string | null) ?? null,
+        saved: Array.isArray(b.saved) ? (b.saved as string[]) : [],
+      });
+      const result = published ? battleResultFor(sides, b.winner as string, me, savedIds) : null;
+      // No result to tell, or a winner (or saved DJ) who is out since: nothing true to say.
+      if (published && (!result || ((result.through || result.saved) && dj.status !== "active"))) continue;
       const [other, second] = everyone.filter((x) => x.id !== me);
       const opp = other ? djById.get(other.id) : null;
       const opp2 = second ? djById.get(second.id) : null;
@@ -314,7 +347,10 @@ async function loadEntries(supabase: Supabase): Promise<{ confirmedAtMs: number;
           doorsAt,
           opponentId: other?.id ?? null,
           secondOpponentId: second?.id ?? null,
-          result: published && result ? { publishedAt: published, through: result.through } : null,
+          result:
+            published && result
+              ? { publishedAt: published, through: result.through, ...(result.saved ? { saved: true } : {}) }
+              : null,
           published: publishedOf ? (publishedOf.get(me) ?? null) : undefined,
         },
         input: {

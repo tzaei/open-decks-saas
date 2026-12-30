@@ -99,7 +99,9 @@ export type AuditAction =
   | "challenger.result"
   | "challenger.judges"
   | "challenger.publish"
-  | "challenger.unpublish";
+  | "challenger.unpublish"
+  | "challenger.save"
+  | "challenger.unsave";
 
 /** The action a page view is logged as. */
 export const PAGE_VIEW: AuditAction = "page.view";
